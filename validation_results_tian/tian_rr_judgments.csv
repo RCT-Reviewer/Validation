@@ -1251,3 +1251,75 @@ row_id,domain,judgement,low
 2408,Allocation concealment,high/unclear,0
 2408,Blinding of participants and personnel,low,1
 2408,Blinding of outcome assessment,high/unclear,0
+379,Random sequence generation,low,1
+379,Allocation concealment,low,1
+379,Blinding of participants and personnel,low,1
+379,Blinding of outcome assessment,low,1
+562,Random sequence generation,high/unclear,0
+562,Allocation concealment,high/unclear,0
+562,Blinding of participants and personnel,high/unclear,0
+562,Blinding of outcome assessment,high/unclear,0
+564,Random sequence generation,low,1
+564,Allocation concealment,low,1
+564,Blinding of participants and personnel,low,1
+564,Blinding of outcome assessment,low,1
+911,Random sequence generation,low,1
+911,Allocation concealment,low,1
+911,Blinding of participants and personnel,high/unclear,0
+911,Blinding of outcome assessment,high/unclear,0
+913,Random sequence generation,low,1
+913,Allocation concealment,high/unclear,0
+913,Blinding of participants and personnel,low,1
+913,Blinding of outcome assessment,high/unclear,0
+939,Random sequence generation,low,1
+939,Allocation concealment,low,1
+939,Blinding of participants and personnel,low,1
+939,Blinding of outcome assessment,low,1
+1009,Random sequence generation,high/unclear,0
+1009,Allocation concealment,high/unclear,0
+1009,Blinding of participants and personnel,high/unclear,0
+1009,Blinding of outcome assessment,high/unclear,0
+1355,Random sequence generation,low,1
+1355,Allocation concealment,low,1
+1355,Blinding of participants and personnel,low,1
+1355,Blinding of outcome assessment,low,1
+1358,Random sequence generation,low,1
+1358,Allocation concealment,high/unclear,0
+1358,Blinding of participants and personnel,high/unclear,0
+1358,Blinding of outcome assessment,high/unclear,0
+1690,Random sequence generation,low,1
+1690,Allocation concealment,low,1
+1690,Blinding of participants and personnel,low,1
+1690,Blinding of outcome assessment,low,1
+1700,Random sequence generation,low,1
+1700,Allocation concealment,low,1
+1700,Blinding of participants and personnel,low,1
+1700,Blinding of outcome assessment,high/unclear,0
+1857,Random sequence generation,low,1
+1857,Allocation concealment,high/unclear,0
+1857,Blinding of participants and personnel,low,1
+1857,Blinding of outcome assessment,high/unclear,0
+1886,Random sequence generation,low,1
+1886,Allocation concealment,low,1
+1886,Blinding of participants and personnel,low,1
+1886,Blinding of outcome assessment,low,1
+1901,Random sequence generation,high/unclear,0
+1901,Allocation concealment,high/unclear,0
+1901,Blinding of participants and personnel,high/unclear,0
+1901,Blinding of outcome assessment,high/unclear,0
+1908,Random sequence generation,low,1
+1908,Allocation concealment,high/unclear,0
+1908,Blinding of participants and personnel,high/unclear,0
+1908,Blinding of outcome assessment,high/unclear,0
+2136,Random sequence generation,low,1
+2136,Allocation concealment,low,1
+2136,Blinding of participants and personnel,low,1
+2136,Blinding of outcome assessment,low,1
+2274,Random sequence generation,high/unclear,0
+2274,Allocation concealment,high/unclear,0
+2274,Blinding of participants and personnel,high/unclear,0
+2274,Blinding of outcome assessment,high/unclear,0
+2378,Random sequence generation,low,1
+2378,Allocation concealment,low,1
+2378,Blinding of participants and personnel,low,1
+2378,Blinding of outcome assessment,low,1

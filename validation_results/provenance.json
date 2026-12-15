@@ -1,18 +1,30 @@
 {
-  "timestamp": "2026-09-03T22:46:13",
-  "python": "3.12.12",
-  "platform": "macOS-15.7.3-arm64-arm-64bit",
-  "numpy": "2.5.2",
+  "timestamp": "2026-12-15T19:45:57",
+  "python": "3.13.11",
+  "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O",
+  "numpy": "2.5.5",
   "scipy": "1.18.1",
-  "sklearn": "1.9.0",
-  "spacy": "3.8.16",
-  "fitz": "1.28.2",
-  "pydantic": "2.13.5",
+  "sklearn": "1.10.0",
+  "spacy": "3.8.21",
+  "fitz": "2.2",
+  "pydantic": "2.14.4",
   "weights_sha256": {
     "bias/bias_doc_level.npz": "233e706a323aefec21ca17de531514cc401b5a45e0f690ecb03278fa6f2ea8d7",
     "bias/bias_sent_level.npz": "659f967020c115af8e22b6e98495276f609087dbceb2f70ceb42b7120b582d5b",
     "rct/rct_svm_weights.npz": "965279af5307d5ed7d9ea0685cd1a408bf5281b14b8c31468e688851bd266200",
     "rct/rct_model_calibration.json": "37a167ecbf8fc178876ca8f8c80ba1130316cbecbb7d58655c674769d9f74b37"
+  },
+  "cnn_weights_sha256": {
+    "cnn0.h5": "1ba367c5f97a1d06fa6bb7d4ca16d657b0161de738da207410f702b83943848f",
+    "cnn1.h5": "a45d6c026ddf0209d1ac4c82d19fa7f18ff05b4ed590c4eb164d44fee59eb55a",
+    "cnn2.h5": "90dead51fb882bcda98cbde7e1f352d73676b031246ea49f83d54260cef79285",
+    "cnn3.h5": "c969fa96367288afe44d2cff52ddf27d6b918d3887ebf2860f18835557a60dde",
+    "cnn4.h5": "b1ed3fe14a5a9fc6912f1d4da09d5879a12807683bf19e14181ab89ec03ae07a",
+    "cnn5.h5": "f80d41e348d932212cc27e9cb3dd5416525ca1877c502e376760e780e1a20dd5",
+    "cnn6.h5": "dbc3e116d9347aefb28144e0f1eb6a0299cb19a3be8168a2100b16fab0f9d375",
+    "cnn7.h5": "b08842cde7d03c68a7e8254818aa44b9498188860ed8e0e92cbd34a9121e10e1",
+    "cnn8.h5": "1388faeafc2a0611df23f8b299380aabae64c6f4094473f6fb638dd4f9e6c70f",
+    "cnn9.h5": "3184d328513fa6309ad478ad2339f5e1131798f9fa33b67aba688a11d885b884"
   },
   "weight_identity_vs_original": {
     "bias/bias_doc_level.npz": {

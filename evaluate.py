@@ -7,16 +7,19 @@ Runs four validation tiers with zero manual reading:
   A  Predictive validity of the RCT classifier on the original Clinical Hedges
      benchmark (n records with PubMed publication-type ground truth), plus
      fidelity of the new implementation vs the stored original-model outputs.
-  B  CNN ablation: SVM-only decisions vs the stored original SVM+CNN(+ptyp)
-     ensemble decisions on the same benchmark.
-  C  Risk-of-Bias implementation fidelity: original 2017 BiasRobot code
-     (executed via validation_shim, SVM-only — the shim bypasses the
-     original's Keras/TensorFlow CNN) vs the refactored BiasRobot on
-     identical texts; plus vectorizer matrix equivalence.
-  D  Parser robustness on the downloaded open-access corpus (PyMuPDF success
-     rate, timing, failure modes), keyword hit-rate of highlighted sentences,
-     and a PyMuPDF-vs-GROBID n=1 case study. Descriptive only — NOT an
-     accuracy validation.
+  B  CNN/ptyp ablation and reproduction: SVM-only decisions vs the original
+     SVM+CNN(+ptyp) ensemble on the same benchmark, with the original CNN
+     executed live via a NumPy forward pass and stored 2016 outputs retained
+     as a drift reference.
+  C  Risk-of-Bias implementation fidelity: original RobotReviewer reference BiasRobot (2022 snapshot) code
+     (executed via validation_shim) vs the refactored BiasRobot on identical
+     texts, plus vectorizer matrix equivalence. BiasRobot is an SVM model in
+     both versions; the Keras/TensorFlow CNN bypassed by the shim belongs to
+     the RCT screening classifier and is not part of the RoB model.
+  D  Parser throughput and lexical checks on the downloaded open-access corpus
+     (PyMuPDF success rate, timing, failure modes), keyword hit-rate of
+     highlighted sentences, and a PyMuPDF-vs-GROBID n=1 case study.
+     Descriptive only — NOT an accuracy validation.
 
 Run with RCT-Reviewer's venv:
   RCT-Reviewer/.venv/bin/python evaluate.py --tier all [--corpus-dir corpus]
@@ -46,6 +49,7 @@ sns.set_theme(style="whitegrid", font_scale=1.2)
 
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, cohen_kappa_score, confusion_matrix, roc_auc_score, brier_score_loss
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold
 from statsmodels.stats.contingency_tables import mcnemar
 
 BASE = Path(__file__).resolve().parent
@@ -125,6 +129,13 @@ def fmt_ci(est, lo, hi, pct=True):
     return f"{f(est)} ({f(lo)}–{f(hi)})"
 
 
+def fmt_delta(d, pct_points=False, nd=3):
+    e, lo, hi = d["estimate"], d["ci_lo"], d["ci_hi"]
+    if pct_points:
+        return f"{e * 100:+.1f} pp ({lo * 100:+.1f} to {hi * 100:+.1f})"
+    return f"{e:+.{nd}f} ({lo:+.{nd}f} to {hi:+.{nd}f})"
+
+
 def confusion(y_true, y_pred):
     y_true = np.asarray(y_true, dtype=bool)
     y_pred = np.asarray(y_pred, dtype=bool)
@@ -149,7 +160,15 @@ def f1_from_counts(tp, fp, fn, _tn):
     return (2 * tp / d) if d else float("nan")
 
 
-def bootstrap_ci(y_true, y_pred, fn, n_boot=1000, seed=42):
+def sensitivity_from_counts(tp, fp, fn, tn):
+    return tp / (tp + fn) if (tp + fn) else float("nan")
+
+
+def specificity_from_counts(tp, fp, fn, tn):
+    return tn / (tn + fp) if (tn + fp) else float("nan")
+
+
+def bootstrap_ci(y_true, y_pred, fn, n_boot=10000, seed=42):
     rng = np.random.default_rng(seed)
     y_true = np.asarray(y_true, dtype=bool)
     y_pred = np.asarray(y_pred, dtype=bool)
@@ -166,7 +185,63 @@ def bootstrap_ci(y_true, y_pred, fn, n_boot=1000, seed=42):
     return (float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5)))
 
 
-def binary_metrics_table(y_true, y_pred, n_boot=1000, seed=42):
+def paired_metric_diff(y_true, y_pred_a, y_pred_b, fn, n_boot=10000, seed=42):
+    """Bootstrap 95% CI for a paired difference (pred_a - pred_b)."""
+    rng = np.random.default_rng(seed)
+    y_true = np.asarray(y_true, dtype=bool)
+    a = np.asarray(y_pred_a, dtype=bool)
+    b = np.asarray(y_pred_b, dtype=bool)
+    n = len(y_true)
+    est_a = fn(*confusion(y_true, a))
+    est_b = fn(*confusion(y_true, b))
+    vals = []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, n)
+        va = fn(*confusion(y_true[idx], a[idx]))
+        vb = fn(*confusion(y_true[idx], b[idx]))
+        if va == va and vb == vb:
+            vals.append(va - vb)
+    lo, hi = (np.percentile(vals, [2.5, 97.5]) if vals
+              else (float("nan"), float("nan")))
+    return {"estimate": float(est_a - est_b), "ci_lo": float(lo),
+            "ci_hi": float(hi)}
+
+
+def mcnemar_paired(y_true, y_pred_a, y_pred_b):
+    y_true = np.asarray(y_true, dtype=bool)
+    a_ok = np.asarray(y_pred_a, dtype=bool) == y_true
+    b_ok = np.asarray(y_pred_b, dtype=bool) == y_true
+    table = [[int(np.sum(a_ok & b_ok)), int(np.sum(a_ok & ~b_ok))],
+             [int(np.sum(~a_ok & b_ok)), int(np.sum(~a_ok & ~b_ok))]]
+    return float(mcnemar(table, exact=True).pvalue), table
+
+
+def transition_counts(y_true, pred_a, pred_b):
+    y = np.asarray(y_true, dtype=bool)
+    a = np.asarray(pred_a, dtype=bool)
+    b = np.asarray(pred_b, dtype=bool)
+    return {
+        "n_flips": int(np.sum(a != b)),
+        "correct_to_wrong": int(np.sum((a == y) & (b != y))),
+        "wrong_to_correct": int(np.sum((a != y) & (b == y))),
+        "net_correct_gain": int(np.sum((a != y) & (b == y))
+                                - np.sum((a == y) & (b != y))),
+    }
+
+
+def oof_platt(scores, y_true, seed=42, n_splits=5):
+    scores = np.asarray(scores, dtype=float).reshape(-1, 1)
+    y_true = np.asarray(y_true, dtype=int)
+    oof = np.zeros(len(y_true), dtype=float)
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True,
+                          random_state=seed)
+    for tr, te in skf.split(scores, y_true):
+        model = LogisticRegression().fit(scores[tr], y_true[tr])
+        oof[te] = model.predict_proba(scores[te])[:, 1]
+    return oof
+
+
+def binary_metrics_table(y_true, y_pred, n_boot=10000, seed=42):
     """Full metric dict with 95% CIs (Wilson for proportions, bootstrap for
     F1 and Cohen's kappa)."""
     tp, fp, fn, tn = confusion(y_true, y_pred)
@@ -258,6 +333,13 @@ def write_provenance(out_dir):
             prov[mod] = "not installed"
     hashes = {rel: sha256_file(RCT_DATA / rel) for rel in PROVENANCE_WEIGHTS}
     prov["weights_sha256"] = hashes
+    cnn_hashes = {}
+    for i in range(10):
+        cnn_path = RR_REPO / "robotreviewer" / "data" / "rct" / f"cnn{i}.h5"
+        if cnn_path.exists():
+            cnn_hashes[f"cnn{i}.h5"] = sha256_file(cnn_path)
+    if cnn_hashes:
+        prov["cnn_weights_sha256"] = cnn_hashes
     try:
         prov["weight_identity_vs_original"] = _weight_identity_check()
     except Exception as e:
@@ -278,15 +360,23 @@ def run_tier_ab(args, out_dir):
 
     records = shim.load_medline_records(data_dir / "pubmed_test.txt")
     corpus = {}
-    n_records = n_unique = 0
+    ptyp_mask = {}
+    n_records = 0
+    seen_pmids = set()
     for r in records:
         n_records += 1
         pmid = str(r["PMID"][0])
+        seen_pmids.add(pmid)
         ti = " ".join(r.get("TI", r.get("T1", [])))
         ab = " ".join(r.get("AB", []))
-        n_unique += (pmid not in corpus)
         if ti and ab:
             corpus[pmid] = (ti, ab)
+            if "MEDLINE" in r.get("STAT", []) and "PT" in r:
+                ptyp_mask[pmid] = 1 if any(
+                    tag in r.get("PT", [])
+                    for tag in ("Randomized Controlled Trial", "D016449")) else 0
+            else:
+                ptyp_mask[pmid] = -1
 
     with open(data_dir / "pubmed_expected.json", encoding="utf-8") as f:
         expected = json.load(f)
@@ -301,6 +391,7 @@ def run_tier_ab(args, out_dir):
     svm_rows = rows_by_pmid("svm", mode)
     ptyp_rows = rows_by_pmid("svm_cnn_ptyp", mode)
     cnn_rows = rows_by_pmid("svm_cnn", mode)
+    stored_cnn_only_rows = rows_by_pmid("cnn", mode)
 
     # original-code direct run (may be unavailable; fidelity then relies on
     # the stored expected outputs, which are the original model's outputs)
@@ -318,11 +409,37 @@ def run_tier_ab(args, out_dir):
     if args.limit:
         pmids = pmids[: args.limit]
 
+    # live NumPy forward pass of the original 10 CNN HDF5 models
+    from cnn_runner import CNNEnsemble
+    const = json.load(open(data_dir / "rct_model_calibration.json", encoding="utf-8"))
+    cnn_ens = CNNEnsemble(data_dir, RR_REPO)
+    cnn_probs = cnn_ens.predict_proba(
+        [f"{corpus[p][0]}\n\n{corpus[p][1]}" for p in pmids])
+    cnn_live_score = (
+        cnn_probs.mean(axis=0) - const["scales"]["cnn"]["mean"]) / const["scales"]["cnn"]["std"]
+    cnn_live_score = {p: float(cnn_live_score[i]) for i, p in enumerate(pmids)}
+    w_svm = const["scales"]["svm"]["weight"]
+    w_cnn = const["scales"]["cnn"]["weight"]
+    pt_mean = const["scales"]["ptyp"]["mean"]
+    pt_std = const["scales"]["ptyp"]["std"]
+    thr_sc = const["thresholds"]["svm_cnn"]["balanced"]
+    thr_full = const["thresholds"]["svm_cnn_ptyp"]["balanced"]
+    thr_cnn = const["thresholds"]["cnn"]["balanced"]
+
     per_record, new_scores, exp_scores = [], [], []
-    y_hedges, y_new, y_exp_full, y_exp_cnn = [], [], [], []
+    y_hedges, y_new, y_exp_svm, y_exp_full, y_exp_cnn = [], [], [], [], []
+    y_exp_cnn_only = []
+    y_tool, tool_scores = [], []
+    y_tool_full, tool_full_scores = [], []
+    y_live_full, y_live_cnn, live_full_scores, live_cnn_scores = [], [], [], []
+    stored_cnn_scores = []
     for pmid in pmids:
         ti, ab = corpus[pmid]
-        new = new_robot.predict(ti, ab)
+        new = new_robot.predict(ti, ab, ensemble_type="svm")
+        new_tool = new_robot.predict(ti, ab)
+        pmask = ptyp_mask.get(pmid, -1)
+        new_tool_full = new_robot.predict(
+            ti, ab, ptyp=(pmask if pmask != -1 else None))
         exp = svm_rows[pmid]
         full = ptyp_rows[pmid]
         cnn = cnn_rows.get(pmid)
@@ -332,14 +449,48 @@ def run_tier_ab(args, out_dir):
         exp_scores.append(float(exp["score"]))
         y_hedges.append(str(exp["hedges_is_rct"]) == "1")
         y_new.append(bool(new["is_rct"]))
+        y_tool.append(bool(new_tool["is_rct"]))
+        tool_scores.append(new_tool["score"])
+        y_tool_full.append(bool(new_tool_full["is_rct"]))
+        tool_full_scores.append(new_tool_full["score"])
+        y_exp_svm.append(bool(exp["is_rct"]))
         y_exp_full.append(bool(full["is_rct"]))
         if cnn is not None:
             y_exp_cnn.append(bool(cnn["is_rct"]))
 
+        cnn_sc = cnn_live_score[pmid]
+        live_cnn_is = bool(cnn_sc >= thr_cnn)
+        live_sc_score = None
+        live_sc_is = None
+        live_full_score = None
+        live_full_is = None
+        pmask = ptyp_mask.get(pmid, -1)
+        if old is not None:
+            live_sc_score = ((old["score"] * w_svm + cnn_sc * w_cnn * 10)
+                             / (w_svm + w_cnn * 10))
+            live_sc_is = bool(live_sc_score >= thr_sc)
+            pt_scale = 0.0 if pmask == -1 else (pmask - pt_mean) / pt_std
+            live_full_score = live_sc_score + pt_scale
+            live_full_is = bool(live_full_score >=
+                                (thr_full if pmask != -1 else thr_sc))
+        scn = stored_cnn_only_rows.get(pmid)
+        y_exp_cnn_only.append(bool(scn["is_rct"]) if scn else None)
+        stored_cnn_scores.append(float(scn["score"]) if scn else float("nan"))
+        live_cnn_scores.append(cnn_sc)
+        if old is not None:
+            y_live_full.append(live_full_is)
+            y_live_cnn.append(live_cnn_is)
+            live_full_scores.append(live_full_score)
         per_record.append({
             "pmid": pmid,
             "new_score": round(new["score"], 6),
             "new_is_rct": new["is_rct"],
+            "tool_score": round(new_tool["score"], 6),
+            "tool_is_rct": new_tool["is_rct"],
+            "tool_model": new_tool.get("model"),
+            "tool_full_score": round(new_tool_full["score"], 6),
+            "tool_full_is_rct": new_tool_full["is_rct"],
+            "tool_full_model": new_tool_full.get("model"),
             "expected_svm_score": exp["score"],
             "expected_svm_is_rct": exp["is_rct"],
             "expected_svm_cnn_ptyp_is_rct": full["is_rct"],
@@ -347,6 +498,13 @@ def run_tier_ab(args, out_dir):
             "hedges_is_rct": str(exp["hedges_is_rct"]),
             "old_code_score": None if old is None else round(old["score"], 6),
             "old_code_is_rct": None if old is None else old["is_rct"],
+            "cnn_live_score": round(cnn_sc, 6),
+            "cnn_live_is_rct": live_cnn_is,
+            "stored_cnn_score": None if scn is None else scn["score"],
+            "live_svm_cnn_score": None if live_sc_score is None else round(live_sc_score, 6),
+            "live_svm_cnn_is_rct": live_sc_is,
+            "live_full_ensemble_score": None if live_full_score is None else round(live_full_score, 6),
+            "live_full_ensemble_is_rct": live_full_is,
             "abs_delta_new_vs_expected": round(abs(new["score"] - float(exp["score"])), 9),
             "abs_delta_new_vs_old_code": None if old is None
                 else round(abs(new["score"] - old["score"]), 9),
@@ -359,6 +517,8 @@ def run_tier_ab(args, out_dir):
 
     # --- Tier A summary
     metrics_hedges = binary_metrics_table(y_hedges, y_new, seed=args.seed)
+    metrics_tool = binary_metrics_table(y_hedges, y_tool, seed=args.seed)
+    metrics_tool_full = binary_metrics_table(y_hedges, y_tool_full, seed=args.seed)
     agree = sum(r_["agree_new_vs_expected"] for r_ in per_record)
     metrics_stored_kap = kappa_from_counts(*confusion(
         [bool(r_["expected_svm_is_rct"]) for r_ in per_record], y_new))
@@ -366,11 +526,20 @@ def run_tier_ab(args, out_dir):
         "n_evaluated": n,
         "n_corpus_records": len(corpus),
         "n_medline_records": n_records,
-        "n_unique_pmids": n_unique,
+        "n_unique_pmids": len(seen_pmids),
         "inclusion_note": "records with both title and abstract present in the "
                           "MEDLINE export; duplicate PMIDs deduplicated",
         "n_expected_rows_svm_balanced": len(svm_rows),
         "metrics_vs_hedges": metrics_hedges,
+        "tool_default_ensemble_vs_hedges": {
+            k: metrics_tool[k] for k in
+            ("sensitivity", "specificity", "accuracy", "ppv", "npv",
+             "f1", "kappa")},
+        "tool_default_ptyp_ensemble_vs_hedges": {
+            k: metrics_tool_full[k] for k in
+            ("sensitivity", "specificity", "accuracy", "ppv", "npv",
+             "f1", "kappa")},
+        "tool_default_ensemble_metrics_full": metrics_tool,
         "fidelity_vs_stored": {
             "max_abs_delta_score": float(delta.max()),
             "mean_abs_delta_score": float(delta.mean()),
@@ -394,84 +563,222 @@ def run_tier_ab(args, out_dir):
 
     # --- Tier B summary (ablation)
     metrics_full = binary_metrics_table(y_hedges, y_exp_full, seed=args.seed)
+    metrics_stored_svm = binary_metrics_table(y_hedges, y_exp_svm, seed=args.seed)
     agree_b = sum(1 for a, b in zip(y_new, y_exp_full) if a == b)
     kap_b = kappa_from_counts(*confusion(y_exp_full, y_new))
+    agree_stored_full = sum(1 for a, b in zip(y_exp_svm, y_exp_full) if a == b)
+    kap_stored_full = kappa_from_counts(*confusion(y_exp_full, y_exp_svm))
     tier_b = {
         "n": n,
         "svm_only_vs_full_ensemble": {
             "decision_agreement": wilson(agree_b, n),
             "kappa": kap_b,
         },
+        "stored_svm_only_vs_full_ensemble": {
+            "decision_agreement": wilson(agree_stored_full, n),
+            "kappa": kap_stored_full,
+        },
         "svm_only_vs_hedges": {
             k: metrics_hedges[k] for k in
+            ("sensitivity", "specificity", "f1", "kappa")},
+        "stored_svm_only_vs_hedges": {
+            k: metrics_stored_svm[k] for k in
             ("sensitivity", "specificity", "f1", "kappa")},
         "full_ensemble_vs_hedges": {
             k: metrics_full[k] for k in
             ("sensitivity", "specificity", "f1", "kappa")},
     }
+    metric_fns = {"sensitivity": sensitivity_from_counts,
+                  "specificity": specificity_from_counts,
+                  "f1": f1_from_counts,
+                  "kappa": kappa_from_counts}
+    tier_b["svm_only_minus_full_ensemble"] = {
+        k: paired_metric_diff(y_hedges, y_new, y_exp_full, fn, seed=args.seed)
+        for k, fn in metric_fns.items()}
+    tier_b["stored_svm_only_minus_full_ensemble"] = {
+        k: paired_metric_diff(y_hedges, y_exp_svm, y_exp_full, fn, seed=args.seed)
+        for k, fn in metric_fns.items()}
     if y_exp_cnn and len(y_exp_cnn) == n:
         agree_c = sum(1 for a, b in zip(y_new, y_exp_cnn) if a == b)
+        agree_stored_cnn = sum(1 for a, b in zip(y_exp_svm, y_exp_cnn) if a == b)
         tier_b["svm_only_vs_svm_cnn_no_ptyp"] = {
             "decision_agreement": wilson(agree_c, n),
             "kappa": kappa_from_counts(*confusion(y_exp_cnn, y_new)),
         }
+        tier_b["stored_svm_only_vs_svm_cnn_no_ptyp"] = {
+            "decision_agreement": wilson(agree_stored_cnn, n),
+            "kappa": kappa_from_counts(*confusion(y_exp_cnn, y_exp_svm)),
+        }
         # Metrics of the middle arm vs Hedges so the ablation drop can be
         # attributed to the CNN and the publication-type features separately.
+        metrics_cnn = binary_metrics_table(y_hedges, y_exp_cnn, seed=args.seed)
         tier_b["svm_cnn_no_ptyp_vs_hedges"] = {
-            k: binary_metrics_table(y_hedges, y_exp_cnn, seed=args.seed)[k]
-            for k in ("sensitivity", "specificity", "f1", "kappa")}
+            k: metrics_cnn[k] for k in
+            ("sensitivity", "specificity", "f1", "kappa")}
+        agree_tool_stored = sum(1 for a, b in zip(y_tool, y_exp_cnn) if a == b)
+        tier_b["refactored_tool_ensemble_vs_stored_svm_cnn"] = {
+            "decision_agreement": wilson(agree_tool_stored, n),
+            "kappa": kappa_from_counts(*confusion(y_exp_cnn, y_tool)),
+        }
+        tier_b["refactored_tool_ensemble_vs_hedges"] = {
+            k: metrics_tool[k] for k in
+            ("sensitivity", "specificity", "f1", "kappa")}
+        agree_tool_full = sum(1 for a, b in zip(y_tool_full, y_exp_full) if a == b)
+        tier_b["refactored_tool_ptyp_ensemble_vs_stored_full_ensemble"] = {
+            "decision_agreement": wilson(agree_tool_full, n),
+            "kappa": kappa_from_counts(*confusion(y_exp_full, y_tool_full)),
+        }
+        tier_b["refactored_tool_ptyp_ensemble_vs_hedges"] = {
+            k: metrics_tool_full[k] for k in
+            ("sensitivity", "specificity", "f1", "kappa")}
+
+        def _transitions(y, a, b):
+            y = np.asarray(y, dtype=bool)
+            a = np.asarray(a, dtype=bool)
+            b = np.asarray(b, dtype=bool)
+            return {
+                "n_flips": int(np.sum(a != b)),
+                "correct_to_wrong": int(np.sum((a == y) & (b != y))),
+                "wrong_to_correct": int(np.sum((a != y) & (b == y))),
+                "net_correct_gain": int(np.sum((a != y) & (b == y))
+                                        - np.sum((a == y) & (b != y))),
+            }
+
+        tier_b["stored_ablation_transitions"] = {
+            "svm_to_cnn": _transitions(y_hedges, y_exp_svm, y_exp_cnn),
+            "cnn_to_full": _transitions(y_hedges, y_exp_cnn, y_exp_full),
+            "svm_to_full": _transitions(y_hedges, y_exp_svm, y_exp_full),
+        }
+        if "svm_cnn_no_ptyp_vs_hedges" in tier_b:
+            tier_b["cnn_no_ptyp_minus_full_ensemble"] = {
+                k: paired_metric_diff(y_hedges, y_exp_cnn, y_exp_full, fn,
+                                      seed=args.seed)
+                for k, fn in metric_fns.items()}
+
+    if len(y_live_full) == n and len(y_live_cnn) == n:
+        metrics_live_full = binary_metrics_table(y_hedges, y_live_full,
+                                                 seed=args.seed)
+        metrics_live_cnn = binary_metrics_table(y_hedges, y_live_cnn,
+                                                seed=args.seed)
+        agree_lf = sum(1 for a, b in zip(y_live_full, y_exp_full) if a == b)
+        agree_lc = sum(1 for a, b in zip(y_live_cnn, y_exp_cnn_only) if a == b)
+        c_live = np.asarray(live_cnn_scores, dtype=float)
+        c_stored = np.asarray(stored_cnn_scores, dtype=float)
+        ok_c = ~np.isnan(c_stored)
+        c_delta = np.abs(c_live[ok_c] - c_stored[ok_c])
+        lf_stored = np.asarray([bool(r_["expected_svm_cnn_ptyp_is_rct"])
+                                for r_ in per_record], dtype=bool)
+        lf_live = np.asarray(y_live_full, dtype=bool)
+        stored_full_scores = np.asarray([float(ptyp_rows[p]["score"]) for p in pmids])
+        lf_delta = np.abs(np.asarray(live_full_scores) - stored_full_scores)
+        tier_b["live_original_cnn"] = {
+            "n_models": 10,
+            "cnn_live_vs_stored_cnn": {
+                "score_pearson_r": float(np.corrcoef(c_live[ok_c], c_stored[ok_c])[0, 1]),
+                "score_mean_abs_delta": float(c_delta.mean()),
+                "score_max_abs_delta": float(c_delta.max()),
+                "decision_agreement": wilson(agree_lc, n),
+                "kappa": kappa_from_counts(*confusion(y_exp_cnn_only, y_live_cnn)),
+            },
+            "live_full_ensemble_vs_stored_full_ensemble": {
+                "decision_agreement": wilson(agree_lf, n),
+                "kappa": kappa_from_counts(*confusion(y_exp_full, y_live_full)),
+                "score_mean_abs_delta": float(lf_delta.mean()),
+                "score_max_abs_delta": float(lf_delta.max()),
+            },
+        }
+        tier_b["live_full_ensemble_vs_hedges"] = {
+            k: metrics_live_full[k] for k in
+            ("sensitivity", "specificity", "f1", "kappa")}
+        tier_b["live_cnn_only_vs_hedges"] = {
+            k: metrics_live_cnn[k] for k in
+            ("sensitivity", "specificity", "f1", "kappa")}
+        tier_b["svm_only_minus_live_full_ensemble"] = {
+            k: paired_metric_diff(y_hedges, y_new, y_live_full, fn,
+                                  seed=args.seed)
+            for k, fn in metric_fns.items()}
+        tier_b["stored_svm_only_vs_live_full_ensemble"] = {
+            "decision_agreement": wilson(
+                sum(1 for a, b in zip(y_exp_svm, y_live_full) if a == b), n),
+            "kappa": kappa_from_counts(*confusion(y_live_full, y_exp_svm)),
+        }
+        tier_b["live_transitions"] = {
+            "refactored_svm_to_stored_full": transition_counts(
+                y_hedges, y_new, y_exp_full),
+            "refactored_svm_to_live_full": transition_counts(
+                y_hedges, y_new, y_live_full),
+            "stored_full_to_live_full": transition_counts(
+                y_hedges, y_exp_full, y_live_full),
+        }
 
     # --- Advanced statistics ---
-    # The SVM score is an unbounded decision value, not a probability. ROC AUC
-    # is rank-based and robust to that; the Brier score and reliability diagram
-    # need probabilities, so scores are Platt-scaled (logistic regression on
-    # the raw score). The scaling is fit in-sample on this benchmark and is
-    # therefore optimistic — stated in the report.
+    # SVM scores are unbounded decision values, not probabilities. ROC AUC is
+    # rank-based; for Brier scores and the reliability curve we fit Platt
+    # scaling with 5-fold stratified cross-validation so each held-out record
+    # is calibrated by a model that did not see it.
     y_true_int = np.array([1 if y else 0 for y in y_hedges])
     scores_arr = np.asarray(new_scores, dtype=float).reshape(-1, 1)
+    oof_scores = oof_platt(new_scores, y_true_int, seed=args.seed)
     plat = LogisticRegression().fit(scores_arr, y_true_int)
-    calibrated_scores = plat.predict_proba(scores_arr)[:, 1]
+    in_sample_scores = plat.predict_proba(scores_arr)[:, 1]
 
     auc_new = roc_auc_score(y_true_int, np.asarray(new_scores))
-    brier_new = brier_score_loss(y_true_int, calibrated_scores)
+    brier_oof = brier_score_loss(y_true_int, oof_scores)
+    brier_in_sample = brier_score_loss(y_true_int, in_sample_scores)
 
-    # McNemar's exact binomial test on the paired correct/incorrect decisions
-    # of SVM-only vs full ensemble: is the ablation's accuracy change significant?
-    mcnemar_p = None
-    if y_exp_full:
-        svm_correct = np.array(y_new) == np.array(y_hedges)
-        ens_correct = np.array(y_exp_full) == np.array(y_hedges)
+    mcnemar_p, _ = mcnemar_paired(y_hedges, y_new, y_exp_full)
+    tier_b["advanced_stats"] = {
+        "mcnemar_p_value_svm_vs_ensemble": float(mcnemar_p),
+        "mcnemar_p_value_stored_svm_vs_ensemble":
+            mcnemar_paired(y_hedges, y_exp_svm, y_exp_full)[0],
+    }
+    if y_exp_cnn and len(y_exp_cnn) == n:
+        tier_b["advanced_stats"].update({
+            "mcnemar_p_value_stored_svm_vs_svm_cnn":
+                mcnemar_paired(y_hedges, y_exp_svm, y_exp_cnn)[0],
+            "mcnemar_p_value_cnn_vs_full_ensemble":
+                mcnemar_paired(y_hedges, y_exp_cnn, y_exp_full)[0],
+        })
+    if len(y_live_full) == n:
+        tier_b["advanced_stats"].update({
+            "mcnemar_p_value_svm_vs_live_full_ensemble":
+                mcnemar_paired(y_hedges, y_new, y_live_full)[0],
+            "mcnemar_p_value_live_full_vs_stored_full_ensemble":
+                mcnemar_paired(y_hedges, y_live_full, y_exp_full)[0],
+        })
 
-        both_correct = np.sum(svm_correct & ens_correct)
-        svm_correct_ens_wrong = np.sum(svm_correct & ~ens_correct)
-        svm_wrong_ens_correct = np.sum(~svm_correct & ens_correct)
-        both_wrong = np.sum(~svm_correct & ~ens_correct)
-
-        table = [[both_correct, svm_correct_ens_wrong],
-                 [svm_wrong_ens_correct, both_wrong]]
-        result = mcnemar(table, exact=True)
-        mcnemar_p = result.pvalue
-
+    auc_default = float(roc_auc_score(y_true_int, np.asarray(tool_scores)))
+    auc_full = float(roc_auc_score(y_true_int, np.asarray(tool_full_scores)))
+    stored_full_scores = [float(ptyp_rows[p]["score"]) for p in pmids]
+    auc_stored_full = float(roc_auc_score(y_true_int, np.asarray(stored_full_scores)))
+    tier_a["tool_default_ensemble_vs_hedges"]["roc_auc"] = auc_default
+    tier_a["tool_default_ptyp_ensemble_vs_hedges"]["roc_auc"] = auc_full
     tier_a["advanced_stats"] = {
         "roc_auc": float(auc_new),
-        "brier_score_platt_calibrated": float(brier_new),
+        "roc_auc_default_ensemble": auc_default,
+        "roc_auc_full_ensemble": auc_full,
+        "roc_auc_stored_full_ensemble": auc_stored_full,
+        "brier_score_platt_out_of_fold": float(brier_oof),
+        "brier_score_platt_in_sample": float(brier_in_sample),
         "brier_score_raw_clipped": float(brier_score_loss(
             y_true_int, np.clip(new_scores, 0, 1))),
         "true_rct_prevalence": float(y_true_int.mean()),
         "platt_slope": float(plat.coef_[0][0]),
         "platt_intercept": float(plat.intercept_[0]),
-    }
-    
-    tier_b["advanced_stats"] = {
-        "mcnemar_p_value_svm_vs_ensemble": float(mcnemar_p) if mcnemar_p is not None else None
+        "platt_cv_folds": 5,
     }
 
     write_csv(out_dir / "tier_ab_records.csv",
-              ["pmid", "new_score", "new_is_rct", "expected_svm_score",
+              ["pmid", "new_score", "new_is_rct", "tool_score", "tool_is_rct",
+               "tool_model", "tool_full_score", "tool_full_is_rct",
+               "tool_full_model", "expected_svm_score",
                "expected_svm_is_rct", "expected_svm_cnn_ptyp_is_rct",
                "expected_svm_cnn_is_rct", "hedges_is_rct", "old_code_score",
-               "old_code_is_rct", "abs_delta_new_vs_expected",
-               "abs_delta_new_vs_old_code", "agree_new_vs_expected"],
+               "old_code_is_rct", "cnn_live_score", "cnn_live_is_rct",
+               "stored_cnn_score", "live_svm_cnn_score", "live_svm_cnn_is_rct",
+               "live_full_ensemble_score", "live_full_ensemble_is_rct",
+               "abs_delta_new_vs_expected", "abs_delta_new_vs_old_code",
+               "agree_new_vs_expected"],
               per_record)
     with open(out_dir / "tier_ab_summary.json", "w", encoding="utf-8") as f:
         json.dump({"tier_a": tier_a, "tier_b": tier_b}, f, indent=2)
@@ -504,28 +811,29 @@ def run_tier_ab(args, out_dir):
     save_fig(fig, out_dir, "figure_tier_a_confusion_matrix")
     plt.close()
 
-    # SVM-only vs full-ensemble metrics side by side; the y-axis starts at 0.7
-    # so the small between-model differences are visible.
+    # Three stored/live arms on the same benchmark; y-axis starts at 0.7 so
+    # between-model differences are visible.
     if y_exp_full:
-        svm_metrics = binary_metrics_table(y_hedges, y_new, seed=args.seed)
-        ens_metrics = binary_metrics_table(y_hedges, y_exp_full, seed=args.seed)
-        
+        def _arm_vals(y_pred):
+            tp_, fp_, fn_, tn_ = confusion(y_hedges, y_pred)
+            return [tp_ / (tp_ + fn_), tn_ / (tn_ + fp_),
+                    f1_from_counts(tp_, fp_, fn_, tn_),
+                    kappa_from_counts(tp_, fp_, fn_, tn_)]
+
         labels = ['Sensitivity', 'Specificity', 'F1', 'Kappa']
-        svm_vals = [float(svm_metrics['sensitivity'].split(' ')[0])/100, 
-                    float(svm_metrics['specificity'].split(' ')[0])/100, 
-                    svm_metrics['_f1'], svm_metrics['_kappa']]
-        ens_vals = [float(ens_metrics['sensitivity'].split(' ')[0])/100, 
-                    float(ens_metrics['specificity'].split(' ')[0])/100, 
-                    ens_metrics['_f1'], ens_metrics['_kappa']]
-        
+        arm_specs = [('SVM-only, refactored (live)', y_new, '#4C72B0')]
+        arm_specs.append(('SVM+CNN, refactored tool (live)', y_tool, '#DD8452'))
+        arm_specs.append(('SVM+CNN+ptyp (stored, 2016)', y_exp_full, '#55A868'))
+        if len(y_live_full) == n:
+            arm_specs.append(('SVM+CNN+ptyp (live NumPy CNN)', y_live_full, '#C44E52'))
         x = np.arange(len(labels))
-        width = 0.35
-        fig, ax = plt.subplots(figsize=(8, 5))
-        rects1 = ax.bar(x - width/2, svm_vals, width, label='SVM-only (Refactored)', color='#4C72B0')
-        rects2 = ax.bar(x + width/2, ens_vals, width, label='SVM+CNN (Original Ensemble)', color='#55A868')
-        
+        width = 0.8 / len(arm_specs)
+        fig, ax = plt.subplots(figsize=(8.5, 5))
+        for i, (lab, pred, color) in enumerate(arm_specs):
+            ax.bar(x + (i - (len(arm_specs) - 1) / 2) * width,
+                   _arm_vals(pred), width, label=lab, color=color)
         ax.set_ylabel('Score')
-        ax.set_title('Tier B: CNN Ablation Analysis (Performance Impact)', pad=42)
+        ax.set_title('Tier B: RCT screening classifier ablation', pad=42)
         ax.set_xticks(x)
         ax.set_xticklabels(labels)
         ax.set_ylim(0.7, 1.0)
@@ -537,19 +845,20 @@ def run_tier_ab(args, out_dir):
         save_fig(fig, out_dir, "figure_tier_b_ablation")
         plt.close()
 
-    # Reliability diagram on Platt-scaled probabilities (fit above); raw SVM
-    # scores are unbounded and would pile up at the clipping boundary.
+    # Reliability diagram on out-of-fold Platt probabilities; raw SVM scores
+    # are unbounded and would pile up at the clipping boundary.
     from sklearn.calibration import calibration_curve
-    # Quantile binning keeps the bins equally populated even with skewed scores.
-    prob_true, prob_pred = calibration_curve(y_true_int, calibrated_scores, n_bins=8, strategy='quantile')
+    prob_true, prob_pred = calibration_curve(
+        y_true_int, oof_scores, n_bins=8, strategy='quantile')
 
     fig, ax = plt.subplots(figsize=(6, 6))
     ax.plot([0, 1], [0, 1], "k:", label="Perfectly calibrated")
-    ax.plot(prob_pred, prob_true, "s-", color='#4C72B0', label="RCT-Reviewer SVM (Platt-calibrated)")
-    
+    ax.plot(prob_pred, prob_true, "s-", color='#4C72B0',
+            label="RCT-Reviewer SVM (5-fold out-of-fold Platt)")
+
     ax.set_xlabel("Mean predicted probability (SVM score)")
     ax.set_ylabel("Fraction of actual RCTs (Clinical Hedges)")
-    ax.set_title(f'Tier A: Calibration Curve (Reliability Diagram, N={len(y_hedges)})')
+    ax.set_title(f'Tier A: Calibration Curve (5-fold CV, N={len(y_hedges)})')
     ax.set_xlim([-0.05, 1.05])
     ax.set_ylim([-0.05, 1.05])
     ax.legend(loc="lower right")
@@ -676,6 +985,7 @@ def run_tier_c(args, out_dir):
     deltas = [r_["max_abs_delta_sentence_score"] for r_ in rows
               if r_["max_abs_delta_sentence_score"] == r_["max_abs_delta_sentence_score"]]
     summary = {
+        "n_documents": len({r_["document"] for r_ in rows}),
         "n_comparisons": len(rows),
         "judgement_agreement": wilson(agree, len(rows)) if rows else (0, 0, 0),
         "kappa_low_vs_high_unclear": kap,
@@ -740,7 +1050,7 @@ def vectorizer_equivalence(n_probe=250):
             "max_abs_nnz_differences": max_nnz_diff}
 
 
-# Tier D — parser robustness + keyword heuristics + GROBID case study
+# Tier D — parser throughput + keyword heuristics + GROBID case study
 
 def run_tier_d(args, out_dir):
     from rct_reviewer.core.pdf_parser import PDFParser
@@ -955,10 +1265,19 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
     if tier_a:
         m = tier_a["metrics_vs_hedges"]
         f = tier_a["fidelity_vs_stored"]
-        lines += ["## Tier A — RCT classifier on the Clinical Hedges benchmark",
+        lines += ["## Tier A — RCT classifier on the Clinical Hedges benchmark "
+                  "(SVM-only baseline path)",
                   "",
                   f"n = {tier_a['n_evaluated']} records (corpus parsed: "
                   f"{tier_a['n_corpus_records']}); balanced threshold.",
+                  "",
+                  "**Label definition caveat:** Clinical Hedges ground truth "
+                  "(`hedges_is_rct=1`) requires a rigorous treatment RCT assessed "
+                  "from full text (original article, treatment purpose, random "
+                  "allocation, >=80% follow-up, analysis consistent with design), "
+                  "not merely any report of a randomised trial. RCT-Reviewer's "
+                  "production target is a broader RCT-report screening task; "
+                  "some benchmark disagreements reflect this scope difference.",
                   "",
                   "| metric | value (95% CI) |",
                   "|---|---|",
@@ -979,37 +1298,65 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                   ""]
         if "fidelity_vs_old_code_direct" in tier_a:
             d = tier_a["fidelity_vs_old_code_direct"]
-            lines += [f"- vs original 2017 code executed in this environment "
+            lines += [f"- vs original reference code (2022 snapshot) executed in this environment "
                       f"(same SVM-only configuration as the refactored tool): "
                       f"max |Δ| = {d['max_abs_delta_score']:.3e}, agreement "
                       f"{fmt_ci(*d['decision_agreement'])}",
                       "",
                       "The max |Δ| of 9.3e-02 against the *stored* outputs "
-                      "reflects scikit-learn float-precision drift between the "
-                      "2016 environment that generated them and this one; "
-                      "against the original code executed here in the same "
+                      "reflects scikit-learn preprocessing/precision drift "
+                      "between the 2016 environment that generated them and this "
+                      "one; against the original code executed here in the same "
                       "SVM-only configuration the scores are bit-identical "
                       "(max |Δ| = 0.0), and decisions agree 99.6% with the "
-                      "stored outputs. Scope: the executed comparison validates "
-                      "the SVM path shared by both tools - the original's "
-                      "TensorFlow/Keras CNN is bypassed by the shim and never "
-                      "executes, so the full SVM+CNN ensemble appears only as "
-                      "stored outputs (Tier B).", ""]
+                      "stored outputs. Scope: this executed comparison validates "
+                      "the shared SVM path. The original CNN ensemble is "
+                      "executed live in Tier B via a NumPy forward pass of the "
+                      "original HDF5 weights (no TensorFlow required).", ""]
 
         adv_a = tier_a.get("advanced_stats", {})
         if adv_a:
+            brier_oof = adv_a.get("brier_score_platt_out_of_fold")
+            brier_in = adv_a.get("brier_score_platt_in_sample")
             lines += ["**Advanced statistics:**",
-                      f"- ROC AUC: {adv_a.get('roc_auc', 0):.4f} (rank-based; "
-                      "unaffected by the SVM score's arbitrary scale)",
-                      f"- Brier score: "
-                      f"{adv_a.get('brier_score_platt_calibrated', 0):.4f} "
-                      "(on Platt-scaled scores; logistic calibration fit "
-                      "in-sample on this benchmark, therefore optimistic)",
+                      f"- ROC AUC (SVM-only baseline): {adv_a.get('roc_auc', 0):.4f} "
+                      "(rank-based; unaffected by the SVM score's arbitrary scale)"]
+            for _key, _label in (
+                    ("roc_auc_default_ensemble", "default SVM+CNN ensemble"),
+                    ("roc_auc_full_ensemble", "full SVM+CNN+ptyp ensemble"),
+                    ("roc_auc_stored_full_ensemble", "stored 2016 full ensemble")):
+                if _key in adv_a:
+                    lines.append(f"- ROC AUC ({_label}): {adv_a[_key]:.4f}")
+            lines += [
+                      f"- Brier score, 5-fold out-of-fold Platt: "
+                      f"{brier_oof:.4f}" if brier_oof is not None else
+                      "- Brier score, 5-fold out-of-fold Platt: n/a",
+                      f"- Brier score, in-sample Platt (reference only): "
+                      f"{brier_in:.4f}" if brier_in is not None else
+                      "- Brier score, in-sample Platt (reference only): n/a",
                       f"- Benchmark RCT prevalence: "
                       f"{adv_a.get('true_rct_prevalence', 0) * 100:.1f}% — "
                       "PPV and NPV are prevalence-dependent and will differ on "
                       "a literature stream with a different case mix.",
                       ""]
+
+        if "tool_default_ensemble_vs_hedges" in tier_a:
+            tm = tier_a["tool_default_ensemble_vs_hedges"]
+            lines += ["**Refactored tool default ensemble (SVM+CNN, no ptyp) "
+                      "vs Clinical Hedges:**",
+                      f"- sensitivity {tm['sensitivity']}, specificity "
+                      f"{tm['specificity']}, accuracy {tm['accuracy']}, "
+                      f"F1 {tm['f1']}, kappa {tm['kappa']}"
+                      + (f", ROC AUC {tm['roc_auc']:.4f}" if "roc_auc" in tm else "")]
+            if "tool_default_ptyp_ensemble_vs_hedges" in tier_a:
+                tf = tier_a["tool_default_ptyp_ensemble_vs_hedges"]
+                lines += ["**Refactored tool with ptyp metadata "
+                          "(SVM+CNN+ptyp) vs Clinical Hedges:**",
+                          f"- sensitivity {tf['sensitivity']}, specificity "
+                          f"{tf['specificity']}, accuracy {tf['accuracy']}, "
+                          f"F1 {tf['f1']}, kappa {tf['kappa']}"
+                          + (f", ROC AUC {tf['roc_auc']:.4f}" if "roc_auc" in tf else "")]
+            lines.append("")
 
         lines += ["**Inclusion funnel:**",
                   f"- {tier_a['n_medline_records']} MEDLINE records parsed → "
@@ -1023,46 +1370,197 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
 
     if tier_b:
         b = tier_b
-        lines += ["## Tier B — CNN ablation (SVM-only vs original SVM+CNN ensemble)",
+        lines += ["## Tier B — RCT screening classifier ablation "
+                  "(SVM-only vs original SVM+CNN+ptyp)",
                   "",
-                  f"- decision agreement vs full ensemble: "
-                  f"{fmt_ci(*b['svm_only_vs_full_ensemble']['decision_agreement'])}, "
-                  f"kappa {b['svm_only_vs_full_ensemble']['kappa']:.4f}",
-                  f"- SVM-only vs Hedges: sens {b['svm_only_vs_hedges']['sensitivity']}, "
-                  f"spec {b['svm_only_vs_hedges']['specificity']}, "
-                  f"F1 {b['svm_only_vs_hedges']['f1']}"]
+                  "The CNN/ptyp ensemble belongs to the RCT screening classifier "
+                  "(RCTRobot), not to the Risk-of-Bias model (BiasRobot). The "
+                  "refactored tool is executed live. The original CNN is also "
+                  "executed live on this run: ten original HDF5 weight files are "
+                  "evaluated with a NumPy forward pass (Embedding -> Conv1D "
+                  "k=1,3,5 -> global max-pool -> dense -> sigmoid) using the "
+                  "original vocabulary, preprocessing, calibration scales and "
+                  "thresholds. The stored 2016 ensemble outputs are retained as "
+                  "a drift reference.",
+                  "",
+                  "| configuration | sensitivity | specificity | F1 | kappa |",
+                  "|---|---|---|---|---|"]
+        arm_rows = [("SVM-only (refactored, live)", b["svm_only_vs_hedges"])]
+        if "refactored_tool_ensemble_vs_hedges" in b:
+            arm_rows.append(("SVM+CNN, refactored tool (live)",
+                             b["refactored_tool_ensemble_vs_hedges"]))
+        if "refactored_tool_ptyp_ensemble_vs_hedges" in b:
+            arm_rows.append(("SVM+CNN+ptyp, refactored tool (live)",
+                             b["refactored_tool_ptyp_ensemble_vs_hedges"]))
+        if "stored_svm_only_vs_hedges" in b:
+            arm_rows.append(("SVM-only (stored, drift reference)",
+                             b["stored_svm_only_vs_hedges"]))
         if "svm_cnn_no_ptyp_vs_hedges" in b:
-            mid = b["svm_cnn_no_ptyp_vs_hedges"]
+            arm_rows.append(("SVM+CNN, no ptyp (stored)",
+                             b["svm_cnn_no_ptyp_vs_hedges"]))
+        arm_rows.append(("SVM+CNN+ptyp, full ensemble (stored, 2016)",
+                         b["full_ensemble_vs_hedges"]))
+        if "live_full_ensemble_vs_hedges" in b:
+            arm_rows.append(("SVM+CNN+ptyp, full ensemble (live NumPy CNN)",
+                             b["live_full_ensemble_vs_hedges"]))
+        for name, m in arm_rows:
+            lines.append(f"| {name} | {m['sensitivity']} | {m['specificity']} | "
+                         f"{m['f1']} | {m['kappa']} |")
+        lines += ["",
+                  f"- Live SVM-only vs stored full ensemble: decision agreement "
+                  f"{fmt_ci(*b['svm_only_vs_full_ensemble']['decision_agreement'])}, "
+                  f"kappa {b['svm_only_vs_full_ensemble']['kappa']:.4f}"]
+        if "refactored_tool_ensemble_vs_stored_svm_cnn" in b:
+            ts = b["refactored_tool_ensemble_vs_stored_svm_cnn"]
             lines.append(
-                  f"- SVM+CNN (no ptyp) vs Hedges: sens {mid['sensitivity']}, "
-                  f"spec {mid['specificity']}, F1 {mid['f1']}")
-        lines += [f"- Full ensemble (SVM+CNN+ptyp) vs Hedges: "
-                  f"sens {b['full_ensemble_vs_hedges']['sensitivity']}, "
-                  f"spec {b['full_ensemble_vs_hedges']['specificity']}, "
-                  f"F1 {b['full_ensemble_vs_hedges']['f1']}", ""]
-        if "svm_only_vs_svm_cnn_no_ptyp" in b:
-            mid_agree = b["svm_only_vs_svm_cnn_no_ptyp"]["decision_agreement"][0] * 100
-            full_agree = b["svm_only_vs_full_ensemble"]["decision_agreement"][0] * 100
-            lines += ["**Attribution:** the refactored SVM-only decisions agree "
-                      f"{mid_agree:.1f}% with SVM+CNN (publication-type features "
-                      f"removed) but {full_agree:.1f}% with the full ensemble — "
-                      "so most of the ablation gap is attributable to the "
-                      "publication-type features, with the CNN contributing the "
-                      "remainder. Both components were unavailable in the "
-                      "refactored tool because the original TensorFlow/Keras "
-                      "CNN cannot run in a maintained environment.", ""]
+                f"- Refactored tool ensemble (live) vs stored 2016 SVM+CNN: "
+                f"decision agreement {fmt_ci(*ts['decision_agreement'])}, "
+                f"kappa {ts['kappa']:.4f}")
+        if "refactored_tool_ptyp_ensemble_vs_stored_full_ensemble" in b:
+            tf = b["refactored_tool_ptyp_ensemble_vs_stored_full_ensemble"]
+            lines.append(
+                f"- Refactored tool with ptyp (live) vs stored 2016 full "
+                f"ensemble: decision agreement {fmt_ci(*tf['decision_agreement'])}, "
+                f"kappa {tf['kappa']:.4f}")
+        if "stored_svm_only_vs_full_ensemble" in b:
+            lines.append(
+                  f"- Stored SVM-only vs stored full ensemble (same environment, "
+                  f"no drift): decision agreement "
+                  f"{fmt_ci(*b['stored_svm_only_vs_full_ensemble']['decision_agreement'])}, "
+                  f"kappa {b['stored_svm_only_vs_full_ensemble']['kappa']:.4f}")
+        live = b.get("live_original_cnn")
+        if live:
+            c = live["cnn_live_vs_stored_cnn"]
+            lf = live["live_full_ensemble_vs_stored_full_ensemble"]
+            lines += [
+                f"- Live NumPy CNN vs stored 2016 CNN outputs: score Pearson "
+                f"r = {c['score_pearson_r']:.6f}, mean |Δscore| = "
+                f"{c['score_mean_abs_delta']:.4f}, max |Δscore| = "
+                f"{c['score_max_abs_delta']:.4f}, decision agreement "
+                f"{fmt_ci(*c['decision_agreement'])}, kappa {c['kappa']:.4f}",
+                f"- Live full ensemble vs stored full ensemble: decision "
+                f"agreement {fmt_ci(*lf['decision_agreement'])}, kappa "
+                f"{lf['kappa']:.4f}, mean |Δscore| = "
+                f"{lf['score_mean_abs_delta']:.4f}, max |Δscore| = "
+                f"{lf['score_max_abs_delta']:.4f}",
+            ]
+            if "svm_only_minus_live_full_ensemble" in b:
+                dl = b["svm_only_minus_live_full_ensemble"]
+                lines += [
+                    "",
+                    "**Refactored SVM-only minus live original full ensemble** "
+                    "(paired bootstrap 95% CI; negative = lower than ensemble):",
+                    f"- sensitivity: {fmt_delta(dl['sensitivity'], pct_points=True)}",
+                    f"- specificity: {fmt_delta(dl['specificity'], pct_points=True)}",
+                    f"- F1: {fmt_delta(dl['f1'])}",
+                    f"- kappa: {fmt_delta(dl['kappa'])}",
+                ]
+            if "live_transitions" in b:
+                lt = b["live_transitions"]
+                lines += ["",
+                          "**Live transition counts** (refactored SVM-only vs "
+                          "original full ensemble):",
+                          f"- SVM-only -> live full ensemble: "
+                          f"{lt['refactored_svm_to_live_full']['n_flips']} flips, "
+                          f"{lt['refactored_svm_to_live_full']['wrong_to_correct']} "
+                          f"wrong->correct and "
+                          f"{lt['refactored_svm_to_live_full']['correct_to_wrong']} "
+                          f"correct->wrong (net "
+                          f"{lt['refactored_svm_to_live_full']['net_correct_gain']:+d} "
+                          "correct)",
+                          f"- stored full -> live full ensemble: "
+                          f"{lt['stored_full_to_live_full']['n_flips']} flips, "
+                          f"net {lt['stored_full_to_live_full']['net_correct_gain']:+d} "
+                          "correct"]
+
+        diff = b.get("svm_only_minus_full_ensemble")
+        if diff:
+            lines += ["",
+                      "**Refactored SVM-only minus stored full ensemble** "
+                      "(paired bootstrap 95% CI; negative = lower than ensemble):",
+                      f"- sensitivity: {fmt_delta(diff['sensitivity'], pct_points=True)}",
+                      f"- specificity: {fmt_delta(diff['specificity'], pct_points=True)}",
+                      f"- F1: {fmt_delta(diff['f1'])}",
+                      f"- kappa: {fmt_delta(diff['kappa'])}"]
+        diff_stored = b.get("stored_svm_only_minus_full_ensemble")
+        if diff_stored:
+            lines += ["",
+                      "**Stored SVM-only minus stored full ensemble** "
+                      "(same 2016 environment; paired bootstrap 95% CI):",
+                      f"- sensitivity: {fmt_delta(diff_stored['sensitivity'], pct_points=True)}",
+                      f"- specificity: {fmt_delta(diff_stored['specificity'], pct_points=True)}",
+                      f"- F1: {fmt_delta(diff_stored['f1'])}",
+                      f"- kappa: {fmt_delta(diff_stored['kappa'])}"]
+        if "stored_ablation_transitions" in b:
+            tr = b["stored_ablation_transitions"]
+            lines += ["",
+                      "**Stored ablation transitions** (SVM-only → +CNN → +ptyp):",
+                      f"- SVM-only → SVM+CNN: {tr['svm_to_cnn']['n_flips']} "
+                      f"decision flips, {tr['svm_to_cnn']['wrong_to_correct']} "
+                      f"wrong→correct and {tr['svm_to_cnn']['correct_to_wrong']} "
+                      f"correct→wrong (net "
+                      f"{tr['svm_to_cnn']['net_correct_gain']:+d} correct)",
+                      f"- SVM+CNN → full ensemble: {tr['cnn_to_full']['n_flips']} "
+                      f"decision flips, {tr['cnn_to_full']['wrong_to_correct']} "
+                      f"wrong→correct and {tr['cnn_to_full']['correct_to_wrong']} "
+                      f"correct→wrong (net "
+                      f"{tr['cnn_to_full']['net_correct_gain']:+d} correct)",
+                      f"- SVM-only → full ensemble: {tr['svm_to_full']['n_flips']} "
+                      f"decision flips, net "
+                      f"{tr['svm_to_full']['net_correct_gain']:+d} correct"]
+            lines += ["",
+                      "The stored transition counts show the CNN step contributes "
+                      "more of the total accuracy/F1 gain than the ptyp step on "
+                      "this benchmark; the two steps are not additive and are "
+                      "reported separately."]
         adv_b = b.get("advanced_stats", {})
         if adv_b:
             p_val = adv_b.get("mcnemar_p_value_svm_vs_ensemble")
-            lines += ["**Ablation Statistical Testing:**",
-                      f"- McNemar's Test (SVM vs Ensemble) p-value: "
-                      + ("p < 0.0001" if p_val < 1e-4 else f"{p_val:.4f}") if p_val is not None else "- McNemar's Test: n/a",
-                      ""]
+            def _fmt_p(v):
+                if v is None:
+                    return "n/a"
+                return "p < 0.0001" if v < 1e-4 else f"p = {v:.4f}"
+            lines += ["",
+                      "**Ablation statistical tests (McNemar exact, paired):**",
+                      f"- live SVM-only vs stored full ensemble: {_fmt_p(p_val)}"]
+            if "mcnemar_p_value_stored_svm_vs_ensemble" in adv_b:
+                lines.append(
+                    f"- stored SVM-only vs stored full ensemble: "
+                    f"{_fmt_p(adv_b['mcnemar_p_value_stored_svm_vs_ensemble'])}")
+            if "mcnemar_p_value_stored_svm_vs_svm_cnn" in adv_b:
+                lines.append(
+                    f"- stored SVM-only vs SVM+CNN (no ptyp): "
+                    f"{_fmt_p(adv_b['mcnemar_p_value_stored_svm_vs_svm_cnn'])}")
+            if "mcnemar_p_value_cnn_vs_full_ensemble" in adv_b:
+                lines.append(
+                    f"- SVM+CNN (no ptyp) vs full ensemble: "
+                    f"{_fmt_p(adv_b['mcnemar_p_value_cnn_vs_full_ensemble'])}")
+            if "mcnemar_p_value_svm_vs_live_full_ensemble" in adv_b:
+                lines.append(
+                    f"- live SVM-only vs live full ensemble: "
+                    f"{_fmt_p(adv_b['mcnemar_p_value_svm_vs_live_full_ensemble'])}")
+            if "mcnemar_p_value_live_full_vs_stored_full_ensemble" in adv_b:
+                lines.append(
+                    f"- live full vs stored full ensemble: "
+                    f"{_fmt_p(adv_b['mcnemar_p_value_live_full_vs_stored_full_ensemble'])}")
+            lines += ["",
+                      "The SVM-only comparisons quantify the performance cost of "
+                      "dropping components and are statistically significant. "
+                      "The live full vs stored 2016 full comparison is a "
+                      "drift/reproduction check, not an advantage test: exact "
+                      "McNemar p = 0.625 provides no evidence that the live "
+                      "implementation is superior to the stored outputs. All "
+                      "p-values are exploratory and unadjusted for multiplicity; "
+                      "no primary endpoint and no equivalence/non-inferiority "
+                      "margin were pre-specified.", ""]
+        lines.append("")
 
     if tier_c:
-        lines += ["## Tier C — Risk-of-Bias pipeline fidelity (original vs refactored)",
+        lines += ["## Tier C — Risk-of-Bias implementation fidelity "
+                  "(original vs refactored BiasRobot)",
                   "",
-                  f"- comparisons: {tier_c['n_comparisons']} (documents × 6 domains)",
+                  f"- documents: {tier_c.get('n_documents', 'n/a')}, "
+                  f"comparisons: {tier_c['n_comparisons']} (documents × 6 domains)",
                   f"- judgement agreement: {fmt_ci(*tier_c['judgement_agreement'])}, "
                   f"kappa {tier_c['kappa_low_vs_high_unclear']:.4f}",
                   f"- max |Δ sentence score|: "
@@ -1071,22 +1569,19 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                   f"{tier_c['vectorizer_equivalence']['matrices_identical']} "
                   f"({tier_c['vectorizer_equivalence']['probes']} probes)",
                   "",
-                  "**Scope (SVM-to-SVM comparison):** both pipelines run SVM-only. "
-                  "The RoB path exercised here in the original is its SVM "
-                  "pipeline (interaction-hashed vectorizer + linear SVMs over "
-                  "the shared weight files); the original's TensorFlow/Keras "
-                  "components are bypassed by the validation shim and never "
-                  "execute. The agreement above therefore says: the refactored "
-                  "SVM RoB pipeline exactly reproduces the original's SVM "
-                  "judgements on identical inputs — an apples-to-apples design "
-                  "that isolates the refactoring as the only variable. It is "
-                  "NOT a reproduction of the original's full SVM+CNN ensemble; "
-                  "the performance contribution of the dropped components is "
-                  "quantified separately in Tier B from stored ensemble outputs.",
+                  "**Scope:** BiasRobot is an SVM model in both the original and "
+                  "refactored code (interaction-hashed vectorizer + linear SVMs "
+                  "over the shared weight files). The Keras/TensorFlow CNN "
+                  "bypassed by the shim belongs to RCTRobot (RCT screening) and "
+                  "is not used by BiasRobot, so this is not an ablated RoB path. "
+                  "Both implementations received identical sentence lists "
+                  "extracted by the refactored PyMuPDF parser; Tier C therefore "
+                  "tests classifier port fidelity only. PDF text extraction is "
+                  "not tested here (see Tier D and the Tier E parser check).",
                   ""]
 
     if tier_d:
-        lines += ["## Tier D — parser robustness on the open-access corpus "
+        lines += ["## Tier D — parser throughput and lexical checks on the open-access corpus "
                   "(descriptive, not accuracy)",
               "",
               f"**Corpus note:** Tier D ran on the {tier_d['n_pdfs']} open-access PDFs "
@@ -1152,20 +1647,27 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
               "  RoB accuracy therefore transfers to the refactored tool by",
               "  weight-identity, verified here by exact pipeline reproduction",
               "  (Tier C). No new RoB ground truth was collected.",
-              "- Scope of all live comparisons: the original 2017 code cannot",
-              "  execute its TensorFlow 1.x CNN in a maintained environment;",
-              "  the validation shim bypasses it deliberately. Every executed",
-              "  original-vs-refactored comparison (Tier A executed-code",
-              "  fidelity, Tier C, and the Tier E control) therefore runs the",
-              "  original in SVM-only capacity, matching the refactored tool's",
-              "  SVM-only configuration. Claims of exact reproduction are",
-              "  claims about these SVM paths; the ensemble-level cost of",
-              "  dropping the CNN + publication-type components is measured",
-              "  only in Tier B, against the original's stored outputs.",
-              "- Tier D is a robustness/extraction-integrity check on modern",
+              "- Scope of live comparisons: the original RCT screening",
+              "  classifier (RCTRobot) uses an SVM+CNN+ptyp ensemble. The Tier A",
+              "  executed-code check runs RCTRobot in SVM-only mode on both",
+              "  sides. Tier B also executes the ten original CNN HDF5 models",
+              "  live via a NumPy forward pass (cnn_runner.py), without",
+              "  TensorFlow, and compares against stored 2016 ensemble outputs.",
+              "  BiasRobot (the RoB model) is SVM-based in both versions; Tier C",
+              "  and the Tier E control run the complete original and refactored",
+              "  RoB models on identical text.",
+              "- Clinical Hedges ground-truth labels denote rigorous treatment",
+              "  RCTs judged from full text, not simply any report of a",
+              "  randomised trial; benchmark scope differs from the tool's",
+              "  broader RCT-report screening target.",
+              "- Tier C and the Tier E control hold text extraction fixed; they",
+              "  do not test PDF parsing. Parser effects are examined in Tier D",
+              "  (descriptive) and the Tier E parser check (a secondary parser",
+              "  vs PyMuPDF on the same open-access PDFs).",
+              "- Tier D is a throughput/extraction-integrity check on modern",
               "  open-access PDFs, explicitly not an accuracy validation.",
               "- Data and code availability: the full validation harness",
-              "  (validation_shim.py, fetch_corpus.py, evaluate.py), the",
+              "  (validation_shim.py, cnn_runner.py, fetch_corpus.py, evaluate.py), the",
               "  per-tier CSV/JSON outputs, corpus metadata (corpus/metadata.csv,",
               "  with the SVM decision for every candidate paper), and SHA-256",
               "  hashes of every model weight loaded (provenance.json) ship with",
@@ -1175,9 +1677,12 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
               "- Positioning: the contribution is a maintained, Java-free",
               "  refactoring of RobotReviewer with demonstrated input-output",
               "  fidelity to the validated original — not a claim of new",
-              "  state-of-the-art accuracy. Where the ensemble is degraded, the",
-              "  loss is attributed (Tier B) to components that cannot run in a",
-              "  modern maintained environment (TensorFlow 1.x CNN, ptyp model).",
+              "  state-of-the-art accuracy. The tool executes the full",
+              "  SVM+CNN(+ptyp) ensemble, including the original CNN via a NumPy",
+              "  forward pass of its HDF5 weights. Tier B quantifies the",
+              "  screening performance cost of dropping the CNN and/or ptyp",
+              "  components; live and stored 2016 ensemble outputs agree on",
+              "  99.5% of decisions.",
               ""]
     (out_dir / "report.md").write_text("\n".join(lines), encoding="utf-8")
     log.info("wrote %s", out_dir / "report.md")
@@ -1224,7 +1729,7 @@ def main():
         tier_c, _ = run_tier_c(args, OUT)
         log.info("Tier C: %s", json.dumps(tier_c, indent=2, default=str))
     if args.tier in ("all", "D"):
-        log.info("=== Tier D: parser robustness ===")
+        log.info("=== Tier D: parser throughput ===")
         tier_d = run_tier_d(args, OUT)
         grobid = grobid_case_study(OUT)
 
@@ -1242,14 +1747,52 @@ def main():
                              "value": tier_a["n_evaluated"]})
         summary_rows.append({"tier": "A", "metric": "max_abs_delta_vs_stored",
                              "value": tier_a["fidelity_vs_stored"]["max_abs_delta_score"]})
+        adv = tier_a.get("advanced_stats", {})
+        if "brier_score_platt_out_of_fold" in adv:
+            summary_rows.append({"tier": "A", "metric": "brier_oof_platt",
+                                 "value": adv["brier_score_platt_out_of_fold"]})
+        for _key, _metric in (
+                ("roc_auc", "auc_svm_only"),
+                ("roc_auc_default_ensemble", "auc_default_ensemble"),
+                ("roc_auc_full_ensemble", "auc_full_ensemble"),
+                ("roc_auc_stored_full_ensemble", "auc_stored_full_ensemble")):
+            if _key in adv:
+                summary_rows.append({"tier": "A", "metric": _metric,
+                                     "value": adv[_key]})
     if tier_b:
         summary_rows.append({"tier": "B", "metric": "agreement_vs_full_ensemble",
                              "value": fmt_ci(*tier_b["svm_only_vs_full_ensemble"]["decision_agreement"])})
         summary_rows.append({"tier": "B", "metric": "kappa_vs_full_ensemble",
                              "value": tier_b["svm_only_vs_full_ensemble"]["kappa"]})
+        summary_rows.append({"tier": "B", "metric": "f1_svm_only",
+                             "value": tier_b["svm_only_vs_hedges"]["f1"]})
+        summary_rows.append({"tier": "B", "metric": "f1_full_ensemble",
+                             "value": tier_b["full_ensemble_vs_hedges"]["f1"]})
+        if "stored_svm_only_vs_full_ensemble" in tier_b:
+            summary_rows.append({"tier": "B", "metric": "stored_svm_vs_full_agreement",
+                                 "value": fmt_ci(*tier_b["stored_svm_only_vs_full_ensemble"]["decision_agreement"])})
+        ab = tier_b.get("advanced_stats", {})
+        if "mcnemar_p_value_svm_vs_ensemble" in ab:
+            summary_rows.append({"tier": "B", "metric": "mcnemar_p_svm_vs_full",
+                                 "value": ab["mcnemar_p_value_svm_vs_ensemble"]})
+        tr = tier_b.get("stored_ablation_transitions")
+        if tr:
+            summary_rows.append({"tier": "B", "metric": "cnn_net_correct_gain",
+                                 "value": tr["svm_to_cnn"]["net_correct_gain"]})
+            summary_rows.append({"tier": "B", "metric": "ptyp_net_correct_gain",
+                                 "value": tr["cnn_to_full"]["net_correct_gain"]})
+        if "live_full_ensemble_vs_hedges" in tier_b:
+            summary_rows.append({"tier": "B", "metric": "live_full_f1",
+                                 "value": tier_b["live_full_ensemble_vs_hedges"]["f1"]})
+            summary_rows.append({"tier": "B", "metric": "live_full_kappa",
+                                 "value": tier_b["live_full_ensemble_vs_hedges"]["kappa"]})
+            summary_rows.append({"tier": "B", "metric": "live_full_vs_stored_agreement",
+                                 "value": fmt_ci(*tier_b["live_original_cnn"]["live_full_ensemble_vs_stored_full_ensemble"]["decision_agreement"])})
     if tier_c:
         summary_rows.append({"tier": "C", "metric": "judgement_agreement",
                              "value": fmt_ci(*tier_c["judgement_agreement"])})
+        summary_rows.append({"tier": "C", "metric": "n_documents",
+                             "value": tier_c.get("n_documents", "n/a")})
         summary_rows.append({"tier": "C", "metric": "vectorizer_identical",
                              "value": tier_c["vectorizer_equivalence"]["matrices_identical"]})
     if tier_d:

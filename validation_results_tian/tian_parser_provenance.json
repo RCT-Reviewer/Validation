@@ -1,0 +1,39 @@
+{
+  "parser": "pdfminer",
+  "parser_version": "20260107",
+  "grobid_url": "",
+  "n_target": 331,
+  "retrieved": 100,
+  "failed": [],
+  "workers": 4,
+  "old_check_ids": [
+    "11",
+    "105",
+    "122",
+    "153",
+    "375",
+    "433",
+    "482",
+    "567",
+    "616",
+    "711",
+    "794"
+  ],
+  "limit": 100,
+  "retrieved_total": 100,
+  "note": "parser check is a non-random subset selected by cached secondary-parser availability; the old-parser arm covers only trials with alt_old_low results",
+  "old_check_ids_executed": [
+    "11",
+    "105",
+    "122",
+    "153",
+    "375",
+    "433",
+    "482",
+    "567",
+    "616",
+    "711",
+    "794"
+  ],
+  "selection": "first 100 trials with cached secondary-parser text"
+}

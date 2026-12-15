@@ -4,13 +4,44 @@ A,specificity,88.1 (84.2–91.2)
 A,accuracy,91.5 (89.3–93.3)
 A,ppv,91.1 (88.0–93.4)
 A,npv,92.1 (88.5–94.6)
-A,f1,0.925 (0.907–0.943)
-A,kappa,0.826 (0.786–0.866)
+A,f1,0.925 (0.906–0.943)
+A,kappa,0.826 (0.784–0.865)
 A,n,751
 A,max_abs_delta_vs_stored,0.09253362861386494
+A,brier_oof_platt,0.06804304333094542
+A,tool_default_ensemble_sensitivity,95.5 (93.1–97.1)
+A,tool_default_ensemble_specificity,94.8 (91.9–96.7)
+A,tool_default_ensemble_accuracy,95.2 (93.4–96.5)
+A,tool_default_ensemble_f1,0.957 (0.943–0.970)
+A,tool_default_ensemble_kappa,0.903 (0.871–0.932)
+A,tool_ptyp_ensemble_sensitivity,98.1 (96.3–99.0)
+A,tool_ptyp_ensemble_specificity,95.1 (92.2–97.0)
+A,tool_ptyp_ensemble_accuracy,96.8 (95.3–97.8)
+A,tool_ptyp_ensemble_f1,0.972 (0.960–0.982)
+A,tool_ptyp_ensemble_kappa,0.935 (0.908–0.959)
 B,agreement_vs_full_ensemble,92.5 (90.4–94.2)
 B,kappa_vs_full_ensemble,0.8474286045971675
+B,f1_svm_only,0.925 (0.906–0.943)
+B,f1_full_ensemble_stored,0.969 (0.957–0.980)
+B,stored_svm_vs_full_agreement,92.7 (90.6–94.3)
+B,mcnemar_p_svm_vs_full,2.571572048082338e-07
+B,cnn_net_correct_gain,28
+B,ptyp_net_correct_gain,11
+B,live_full_f1,0.972 (0.960–0.982)
+B,live_full_kappa,0.935 (0.908–0.959)
+B,live_cnn_vs_stored_cnn_agreement,99.2 (98.3–99.6)
+B,live_full_vs_stored_full_agreement,99.5 (98.6–99.8)
+B,live_full_vs_stored_full_kappa,0.9891268939256834
+B,tool_ensemble_vs_stored_svm_cnn_agreement,99.1 (98.1–99.5)
+B,tool_ensemble_vs_stored_svm_cnn_kappa,0.9810865943997323
+B,tool_ptyp_ensemble_vs_stored_full_agreement,99.5 (98.6–99.8)
+B,tool_ptyp_ensemble_vs_stored_full_kappa,0.9891268939256834
 C,judgement_agreement,100.0 (99.9–100.0)
+C,n_documents,1003
 C,vectorizer_identical,True
 D,parse_success,100.0 (99.6–100.0)
 D,n_pdfs,1000
+A,auc_svm_only,0.9657730592489088
+A,auc_default_ensemble,0.9816764862645673
+A,auc_full_ensemble,0.9869416154078854
+A,auc_stored_full_ensemble,0.9861421224736744

@@ -11,5 +11,6 @@
     "probes": 14,
     "matrices_identical": true,
     "max_abs_nnz_differences": 0
-  }
+  },
+  "n_documents": 1003
 }

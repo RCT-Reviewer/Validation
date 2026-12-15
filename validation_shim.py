@@ -5,10 +5,14 @@ inside RCT-Reviewer's Python 3.12 venv, without modifying either repository.
 Three documented compatibility shims are applied:
 
 1. Keras stubs. robotreviewer/ml/vectorizer.py imports keras at module level
-   and robots/rct_robot.py imports keras in __init__. The Risk-of-Bias and
-   SVM-only code paths never execute keras operations, so stub modules are
-   injected into sys.modules before importing the package. The original CNN
-   (Keras .h5) ensemble is NOT executed — that is the ablation under study.
+   and robots/rct_robot.py imports keras in __init__. The Risk-of-Bias
+   (BiasRobot) and SVM RCT classifier paths never execute keras operations,
+   so stub modules are injected into sys.modules before importing the package.
+   The shim itself does not use Keras. The original CNN (.h5) ensemble belongs
+   to RCTRobot (RCT screening) and is executed live in Tier B through
+   cnn_runner.py (a NumPy forward pass over the original HDF5 weights) using
+   the original vocabulary, preprocessing, and calibration scales; stored 2016
+   ensemble outputs are kept as a drift reference.
 
 2. scikit-learn kwarg translation. The original vectorizer passes
    non_negative=True to HashingVectorizer. The parameter was renamed to
@@ -21,16 +25,15 @@ Three documented compatibility shims are applied:
    at RCT-Reviewer/data, which holds the real weight files — the same files
    the published RCT-Reviewer tool loads.
 
-Consequence for every comparison built on this shim: the original 2017 code
-runs in SVM-ONLY capacity. All original-vs-refactored comparisons (Tier A
-executed-code fidelity, Tier C, and the Tier E control in evaluate_tian.py)
-are therefore apples-to-apples SVM-to-SVM comparisons — identical inputs,
-identical weight files (DATA_ROOT redirect), identical configuration — so the
-refactoring is the only variable. Exact-reproduction claims are claims about
-these shared SVM paths; the original's full SVM+CNN(+ptyp) ensemble is never
-re-executed anywhere, and its performance contribution is quantified
-separately in Tier B from the stored outputs generated in the original
-2016 environment.
+Consequence for comparisons built on this shim: original and refactored code
+receive identical inputs and identical weight files (DATA_ROOT redirect).
+Tier A runs RCTRobot in SVM-only mode on both sides so the shared screening
+path can be compared directly. Tier B executes the original CNN live through
+cnn_runner.py alongside the original SVM and ptyp features, and compares the
+live full ensemble with the stored 2016 outputs as a drift reference. BiasRobot is
+the complete original Risk-of-Bias model (its RoB path is SVM-based), so
+Tier C and the Tier E control compare the full original and refactored RoB
+models on identical text. Neither Tier C nor the control tests PDF parsing.
 
 Weight provenance: the .npz MiniClassifier weights (bias_doc_level,
 bias_sent_level, rct_svm_weights) were copied unconverted into RCT-Reviewer;
@@ -83,9 +86,9 @@ def _install_keras_stubs():
     for name in names:
         sys.modules[name] = _StubModule(name)
     # Original RCTRobot.__init__ loads the 10 CNN .h5 files via load_model.
-    # The stub returns an inert object; the CNN ensemble is never invoked on
-    # the code paths under test (predict with ensemble_type='svm' skips all
-    # CNN branches). This is exactly the ablation under study.
+    # The stub returns an inert object; the CNN ensemble is not invoked on the
+    # paths under test (BiasRobot never uses it; RCTRobot.predict with
+    # ensemble_type='svm' skips all CNN branches).
     sys.modules["keras.models"].load_model = lambda f: object()
     sys.modules["keras.preprocessing.sequence"].pad_sequences = \
         lambda seqs, maxlen=None: seqs

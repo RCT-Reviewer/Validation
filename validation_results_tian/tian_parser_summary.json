@@ -1,0 +1,358 @@
+{
+  "parser": "pdfminer",
+  "parser_version": "20260107",
+  "n_trials": 100,
+  "domains": {
+    "Random sequence generation": {
+      "arms": {
+        "new_pymupdf": {
+          "n": 100,
+          "concordance_pct": 65.0,
+          "concordance_ci_lo": 55.3,
+          "concordance_ci_hi": 73.6,
+          "kappa": 0.288,
+          "kappa_ci_lo": 0.0935,
+          "kappa_ci_hi": 0.4721
+        },
+        "old_pymupdf": {
+          "n": 100,
+          "concordance_pct": 65.0,
+          "concordance_ci_lo": 55.3,
+          "concordance_ci_hi": 73.6,
+          "kappa": 0.288,
+          "kappa_ci_lo": 0.0935,
+          "kappa_ci_hi": 0.4721
+        },
+        "new_alt": {
+          "n": 100,
+          "concordance_pct": 60.0,
+          "concordance_ci_lo": 50.2,
+          "concordance_ci_hi": 69.1,
+          "kappa": 0.2,
+          "kappa_ci_lo": 0.0057,
+          "kappa_ci_hi": 0.3939
+        },
+        "old_alt": {
+          "n": 11,
+          "concordance_pct": 54.5,
+          "concordance_ci_lo": 28.0,
+          "concordance_ci_hi": 78.7,
+          "kappa": 0.0678,
+          "kappa_ci_lo": -0.4667,
+          "kappa_ci_hi": 0.6333
+        },
+        "deposited": {
+          "n": 100,
+          "concordance_pct": 74.0,
+          "concordance_ci_lo": 64.6,
+          "concordance_ci_hi": 81.6,
+          "kappa": 0.4825,
+          "kappa_ci_lo": 0.3033,
+          "kappa_ci_hi": 0.643
+        }
+      }
+    },
+    "Allocation concealment": {
+      "arms": {
+        "new_pymupdf": {
+          "n": 100,
+          "concordance_pct": 62.0,
+          "concordance_ci_lo": 52.2,
+          "concordance_ci_hi": 70.9,
+          "kappa": 0.24,
+          "kappa_ci_lo": 0.0461,
+          "kappa_ci_hi": 0.4215
+        },
+        "old_pymupdf": {
+          "n": 100,
+          "concordance_pct": 62.0,
+          "concordance_ci_lo": 52.2,
+          "concordance_ci_hi": 70.9,
+          "kappa": 0.24,
+          "kappa_ci_lo": 0.0461,
+          "kappa_ci_hi": 0.4215
+        },
+        "new_alt": {
+          "n": 100,
+          "concordance_pct": 61.0,
+          "concordance_ci_lo": 51.2,
+          "concordance_ci_hi": 70.0,
+          "kappa": 0.2274,
+          "kappa_ci_lo": 0.0338,
+          "kappa_ci_hi": 0.4085
+        },
+        "old_alt": {
+          "n": 11,
+          "concordance_pct": 54.5,
+          "concordance_ci_lo": 28.0,
+          "concordance_ci_hi": 78.7,
+          "kappa": 0.0678,
+          "kappa_ci_lo": -0.4667,
+          "kappa_ci_hi": 0.6333
+        },
+        "deposited": {
+          "n": 100,
+          "concordance_pct": 68.0,
+          "concordance_ci_lo": 58.3,
+          "concordance_ci_hi": 76.3,
+          "kappa": 0.3681,
+          "kappa_ci_lo": 0.186,
+          "kappa_ci_hi": 0.54
+        }
+      }
+    },
+    "Blinding of participants and personnel": {
+      "arms": {
+        "new_pymupdf": {
+          "n": 100,
+          "concordance_pct": 76.0,
+          "concordance_ci_lo": 66.8,
+          "concordance_ci_hi": 83.3,
+          "kappa": 0.4839,
+          "kappa_ci_lo": 0.3148,
+          "kappa_ci_hi": 0.6458
+        },
+        "old_pymupdf": {
+          "n": 100,
+          "concordance_pct": 76.0,
+          "concordance_ci_lo": 66.8,
+          "concordance_ci_hi": 83.3,
+          "kappa": 0.4839,
+          "kappa_ci_lo": 0.3148,
+          "kappa_ci_hi": 0.6458
+        },
+        "new_alt": {
+          "n": 100,
+          "concordance_pct": 76.0,
+          "concordance_ci_lo": 66.8,
+          "concordance_ci_hi": 83.3,
+          "kappa": 0.4839,
+          "kappa_ci_lo": 0.3153,
+          "kappa_ci_hi": 0.646
+        },
+        "old_alt": {
+          "n": 11,
+          "concordance_pct": 90.9,
+          "concordance_ci_lo": 62.3,
+          "concordance_ci_hi": 98.4,
+          "kappa": 0.7925,
+          "kappa_ci_lo": 0.0,
+          "kappa_ci_hi": 1.0
+        },
+        "deposited": {
+          "n": 100,
+          "concordance_pct": 82.0,
+          "concordance_ci_lo": 73.3,
+          "concordance_ci_hi": 88.3,
+          "kappa": 0.5765,
+          "kappa_ci_lo": 0.4013,
+          "kappa_ci_hi": 0.7381
+        }
+      }
+    },
+    "Blinding of outcome assessment": {
+      "arms": {
+        "new_pymupdf": {
+          "n": 100,
+          "concordance_pct": 62.0,
+          "concordance_ci_lo": 52.2,
+          "concordance_ci_hi": 70.9,
+          "kappa": 0.0709,
+          "kappa_ci_lo": -0.0984,
+          "kappa_ci_hi": 0.2455
+        },
+        "old_pymupdf": {
+          "n": 100,
+          "concordance_pct": 62.0,
+          "concordance_ci_lo": 52.2,
+          "concordance_ci_hi": 70.9,
+          "kappa": 0.0709,
+          "kappa_ci_lo": -0.0984,
+          "kappa_ci_hi": 0.2455
+        },
+        "new_alt": {
+          "n": 100,
+          "concordance_pct": 64.0,
+          "concordance_ci_lo": 54.2,
+          "concordance_ci_hi": 72.7,
+          "kappa": 0.0886,
+          "kappa_ci_lo": -0.0891,
+          "kappa_ci_hi": 0.2677
+        },
+        "old_alt": {
+          "n": 11,
+          "concordance_pct": 72.7,
+          "concordance_ci_lo": 43.4,
+          "concordance_ci_hi": 90.3,
+          "kappa": 0.2979,
+          "kappa_ci_lo": 0.0,
+          "kappa_ci_hi": 1.0
+        },
+        "deposited": {
+          "n": 100,
+          "concordance_pct": 77.0,
+          "concordance_ci_lo": 67.8,
+          "concordance_ci_hi": 84.2,
+          "kappa": 0.3353,
+          "kappa_ci_lo": 0.1222,
+          "kappa_ci_hi": 0.538
+        }
+      }
+    }
+  },
+  "parser_effect": {
+    "Random sequence generation": {
+      "original (subset)": {
+        "n": 11,
+        "label_agreement_pct": 81.8,
+        "conc_diff_alt_minus_pymupdf_pp": -18.2,
+        "conc_diff_ci_lo_pp": -45.5,
+        "conc_diff_ci_hi_pp": 0.0,
+        "kappa_diff_alt_minus_pymupdf": -0.391,
+        "kappa_diff_ci_lo": -0.806,
+        "kappa_diff_ci_hi": 0.0,
+        "mcnemar_p": 0.5
+      },
+      "refactored": {
+        "n": 100,
+        "label_agreement_pct": 93.0,
+        "conc_diff_alt_minus_pymupdf_pp": -5.0,
+        "conc_diff_ci_lo_pp": -10.0,
+        "conc_diff_ci_hi_pp": 0.0,
+        "kappa_diff_alt_minus_pymupdf": -0.088,
+        "kappa_diff_ci_lo": -0.186,
+        "kappa_diff_ci_hi": 0.002,
+        "mcnemar_p": 0.125
+      }
+    },
+    "Allocation concealment": {
+      "original (subset)": {
+        "n": 11,
+        "label_agreement_pct": 72.7,
+        "conc_diff_alt_minus_pymupdf_pp": -9.1,
+        "conc_diff_ci_lo_pp": -36.4,
+        "conc_diff_ci_hi_pp": 18.2,
+        "kappa_diff_alt_minus_pymupdf": -0.174,
+        "kappa_diff_ci_lo": -0.83,
+        "kappa_diff_ci_hi": 0.455,
+        "mcnemar_p": 1.0
+      },
+      "refactored": {
+        "n": 100,
+        "label_agreement_pct": 93.0,
+        "conc_diff_alt_minus_pymupdf_pp": -1.0,
+        "conc_diff_ci_lo_pp": -6.0,
+        "conc_diff_ci_hi_pp": 4.0,
+        "kappa_diff_alt_minus_pymupdf": -0.013,
+        "kappa_diff_ci_lo": -0.115,
+        "kappa_diff_ci_hi": 0.089,
+        "mcnemar_p": 1.0
+      }
+    },
+    "Blinding of participants and personnel": {
+      "original (subset)": {
+        "n": 11,
+        "label_agreement_pct": 100.0,
+        "conc_diff_alt_minus_pymupdf_pp": 0.0,
+        "conc_diff_ci_lo_pp": 0.0,
+        "conc_diff_ci_hi_pp": 0.0,
+        "kappa_diff_alt_minus_pymupdf": 0.0,
+        "kappa_diff_ci_lo": 0.0,
+        "kappa_diff_ci_hi": 0.0,
+        "mcnemar_p": 1.0
+      },
+      "refactored": {
+        "n": 100,
+        "label_agreement_pct": 98.0,
+        "conc_diff_alt_minus_pymupdf_pp": 0.0,
+        "conc_diff_ci_lo_pp": -3.0,
+        "conc_diff_ci_hi_pp": 3.0,
+        "kappa_diff_alt_minus_pymupdf": 0.0,
+        "kappa_diff_ci_lo": -0.047,
+        "kappa_diff_ci_hi": 0.048,
+        "mcnemar_p": 1.0
+      }
+    },
+    "Blinding of outcome assessment": {
+      "original (subset)": {
+        "n": 11,
+        "label_agreement_pct": 100.0,
+        "conc_diff_alt_minus_pymupdf_pp": 0.0,
+        "conc_diff_ci_lo_pp": 0.0,
+        "conc_diff_ci_hi_pp": 0.0,
+        "kappa_diff_alt_minus_pymupdf": 0.0,
+        "kappa_diff_ci_lo": 0.0,
+        "kappa_diff_ci_hi": 0.0,
+        "mcnemar_p": 1.0
+      },
+      "refactored": {
+        "n": 100,
+        "label_agreement_pct": 98.0,
+        "conc_diff_alt_minus_pymupdf_pp": 2.0,
+        "conc_diff_ci_lo_pp": 0.0,
+        "conc_diff_ci_hi_pp": 5.0,
+        "kappa_diff_alt_minus_pymupdf": 0.018,
+        "kappa_diff_ci_lo": 0.0,
+        "kappa_diff_ci_hi": 0.049,
+        "mcnemar_p": 0.5
+      }
+    }
+  },
+  "source_contrast_alt_vs_deposited": {
+    "Random sequence generation": {
+      "n": 100,
+      "label_agreement_pct": 78.0,
+      "conc_diff_deposited_minus_pmc_pp": 14.0,
+      "conc_diff_ci_lo_pp": 5.0,
+      "conc_diff_ci_hi_pp": 23.0,
+      "kappa_diff_deposited_minus_pmc": 0.282,
+      "kappa_diff_ci_lo": 0.106,
+      "kappa_diff_ci_hi": 0.465,
+      "mcnemar_p": 0.004343509674072266
+    },
+    "Allocation concealment": {
+      "n": 100,
+      "label_agreement_pct": 75.0,
+      "conc_diff_deposited_minus_pmc_pp": 7.0,
+      "conc_diff_ci_lo_pp": -3.0,
+      "conc_diff_ci_hi_pp": 17.0,
+      "kappa_diff_deposited_minus_pmc": 0.141,
+      "kappa_diff_ci_lo": -0.055,
+      "kappa_diff_ci_hi": 0.335,
+      "mcnemar_p": 0.2295229434967041
+    },
+    "Blinding of participants and personnel": {
+      "n": 100,
+      "label_agreement_pct": 76.0,
+      "conc_diff_deposited_minus_pmc_pp": 6.0,
+      "conc_diff_ci_lo_pp": -3.0,
+      "conc_diff_ci_hi_pp": 16.0,
+      "kappa_diff_deposited_minus_pmc": 0.093,
+      "kappa_diff_ci_lo": -0.093,
+      "kappa_diff_ci_hi": 0.283,
+      "mcnemar_p": 0.30745625495910645
+    },
+    "Blinding of outcome assessment": {
+      "n": 100,
+      "label_agreement_pct": 73.0,
+      "conc_diff_deposited_minus_pmc_pp": 13.0,
+      "conc_diff_ci_lo_pp": 3.0,
+      "conc_diff_ci_hi_pp": 23.0,
+      "kappa_diff_deposited_minus_pmc": 0.247,
+      "kappa_diff_ci_lo": 0.028,
+      "kappa_diff_ci_hi": 0.459,
+      "mcnemar_p": 0.0191572904586792
+    }
+  },
+  "implementation_agreement_on_alt_text_subset": 100.0,
+  "text_extraction_comparison": {
+    "n_docs": 100,
+    "median_token_jaccard": 0.994,
+    "iqr_token_jaccard": [
+      0.932,
+      0.999
+    ],
+    "median_alt_over_pymupdf_chars": 1.03,
+    "docs_jaccard_below_0_8_pct": 1.0
+  }
+}

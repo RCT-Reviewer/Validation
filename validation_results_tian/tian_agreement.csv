@@ -1,5 +1,5 @@
-domain,n,rr_vs_human_concordance_pct,ci_lo,ci_hi,kappa,kappa_lo,kappa_hi,ppa,npa,orig_rr_vs_human_concordance_pct,orig_rr_kappa_same_subset,rr_vs_orig_agreement_pct,tian_published_kappa_full_sample,tian_published_ppa,tian_published_npa
-Random sequence generation,313,62.6,57.1,67.8,0.26,0.15227194465132848,0.36186765853067016,0.68,0.58,70.0,0.4,79.9,0.46,0.84,0.62
-Allocation concealment,313,60.4,54.9,65.6,0.2,0.10312327310691415,0.30445752300994955,0.58,0.66,61.7,0.25,80.2,0.25,0.62,0.65
-Blinding of participants and personnel,313,76.0,71.0,80.4,0.48,0.382313512543303,0.5715191353000552,0.72,0.9,83.4,0.58,78.6,0.59,0.85,0.8
-Blinding of outcome assessment,313,63.3,57.8,68.4,0.12,0.011319517470347238,0.23361565355062422,0.48,0.67,73.5,0.31,77.0,0.27,0.6,0.7
+domain,n,rr_vs_human_concordance_pct,ci_lo,ci_hi,kappa,kappa_point,kappa_lo,kappa_hi,ppa,npa,orig_rr_vs_human_concordance_pct,orig_rr_kappa_same_subset,orig_rr_kappa_point,rr_vs_orig_agreement_pct,rr_vs_orig_agreement_ci_lo,rr_vs_orig_agreement_ci_hi,conc_diff_orig_minus_rr_pp,conc_diff_ci_lo_pp,conc_diff_ci_hi_pp,kappa_diff_orig_minus_rr,kappa_diff_ci_lo,kappa_diff_ci_hi,mcnemar_p_correct_orig_vs_rr,tian_published_kappa_full_sample,tian_published_ppa,tian_published_npa
+Random sequence generation,331,62.2,56.9,67.3,0.25,0.2521,0.1509447595650133,0.35324931209017196,0.69,0.57,69.5,0.39,0.3926,79.5,74.8,83.5,7.3,2.4,12.1,0.141,0.045,0.237,0.004903382516355935,0.46,0.84,0.62
+Allocation concealment,331,60.7,55.4,65.8,0.21,0.2137,0.11435367894682077,0.30961091590318174,0.58,0.66,61.3,0.24,0.2445,80.1,75.4,84.0,0.6,-4.2,5.4,0.031,-0.056,0.121,0.9021585000966994,0.25,0.62,0.65
+Blinding of participants and personnel,331,76.4,71.6,80.7,0.49,0.4869,0.39499059739952097,0.5764217886282053,0.72,0.9,84.0,0.6,0.5966,78.5,73.8,82.6,7.6,2.7,12.4,0.11,0.008,0.211,0.004065116124638666,0.59,0.85,0.8
+Blinding of outcome assessment,331,62.8,57.5,67.9,0.13,0.1253,0.020349808088187805,0.23198462780967566,0.48,0.67,72.8,0.31,0.3089,76.7,71.9,81.0,10.0,5.1,15.1,0.184,0.069,0.299,0.00021680385841747662,0.27,0.6,0.7

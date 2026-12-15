@@ -1,0 +1,401 @@
+row_id,domain,alt_old_low,alt_new_low,pymupdf_old_low,pymupdf_new_low,human_low,deposited_low
+12,Random sequence generation,,1,0,0,0,0
+12,Allocation concealment,,0,0,0,0,0
+12,Blinding of participants and personnel,,1,0,0,1,0
+12,Blinding of outcome assessment,,0,0,0,0,0
+14,Random sequence generation,,0,0,0,0,0
+14,Allocation concealment,,0,0,0,1,0
+14,Blinding of participants and personnel,,1,1,1,1,1
+14,Blinding of outcome assessment,,1,1,1,0,1
+16,Random sequence generation,,0,0,0,1,1
+16,Allocation concealment,,0,0,0,1,0
+16,Blinding of participants and personnel,,0,0,0,1,0
+16,Blinding of outcome assessment,,0,0,0,1,0
+13,Random sequence generation,,0,0,0,1,1
+13,Allocation concealment,,1,1,1,1,0
+13,Blinding of participants and personnel,,1,1,1,0,1
+13,Blinding of outcome assessment,,1,1,1,0,0
+11,Random sequence generation,1,1,1,1,1,1
+11,Allocation concealment,0,0,1,1,0,1
+11,Blinding of participants and personnel,0,0,0,0,0,1
+11,Blinding of outcome assessment,0,0,0,0,0,1
+18,Random sequence generation,,1,1,1,0,1
+18,Allocation concealment,,0,0,0,0,0
+18,Blinding of participants and personnel,,1,1,1,1,1
+18,Blinding of outcome assessment,,0,0,0,0,0
+19,Random sequence generation,,1,1,1,1,1
+19,Allocation concealment,,0,1,1,1,1
+19,Blinding of participants and personnel,,1,1,1,1,1
+19,Blinding of outcome assessment,,1,1,1,0,1
+62,Random sequence generation,,1,1,1,1,1
+62,Allocation concealment,,1,1,1,1,1
+62,Blinding of participants and personnel,,0,0,0,1,1
+62,Blinding of outcome assessment,,0,0,0,0,0
+86,Random sequence generation,,0,0,0,0,0
+86,Allocation concealment,,0,0,0,0,1
+86,Blinding of participants and personnel,,0,0,0,0,1
+86,Blinding of outcome assessment,,0,0,0,0,0
+55,Random sequence generation,,1,1,1,1,1
+55,Allocation concealment,,1,1,1,1,1
+55,Blinding of participants and personnel,,1,1,1,1,1
+55,Blinding of outcome assessment,,0,0,0,1,0
+111,Random sequence generation,,0,0,0,0,0
+111,Allocation concealment,,0,1,1,0,0
+111,Blinding of participants and personnel,,1,1,1,1,1
+111,Blinding of outcome assessment,,0,0,0,0,0
+115,Random sequence generation,,1,1,1,1,1
+115,Allocation concealment,,1,1,1,1,1
+115,Blinding of participants and personnel,,1,1,1,1,1
+115,Blinding of outcome assessment,,1,1,1,0,0
+114,Random sequence generation,,0,0,0,1,0
+114,Allocation concealment,,0,0,0,1,0
+114,Blinding of participants and personnel,,0,0,0,1,0
+114,Blinding of outcome assessment,,0,0,0,0,0
+116,Random sequence generation,,0,0,0,1,1
+116,Allocation concealment,,0,0,0,1,1
+116,Blinding of participants and personnel,,1,1,1,1,1
+116,Blinding of outcome assessment,,0,0,0,0,0
+105,Random sequence generation,1,1,1,1,1,0
+105,Allocation concealment,1,1,1,1,1,1
+105,Blinding of participants and personnel,1,1,1,1,1,1
+105,Blinding of outcome assessment,1,1,1,1,0,0
+117,Random sequence generation,,1,1,1,1,1
+117,Allocation concealment,,1,1,1,1,1
+117,Blinding of participants and personnel,,1,1,1,1,1
+117,Blinding of outcome assessment,,1,1,1,1,1
+118,Random sequence generation,,1,1,1,0,1
+118,Allocation concealment,,1,1,1,1,0
+118,Blinding of participants and personnel,,1,1,1,1,1
+118,Blinding of outcome assessment,,1,1,1,0,1
+119,Random sequence generation,,0,0,0,0,0
+119,Allocation concealment,,0,0,0,1,0
+119,Blinding of participants and personnel,,1,1,1,1,1
+119,Blinding of outcome assessment,,0,0,0,1,1
+120,Random sequence generation,,1,0,0,0,1
+120,Allocation concealment,,0,0,0,1,0
+120,Blinding of participants and personnel,,1,1,1,1,1
+120,Blinding of outcome assessment,,0,1,1,0,0
+121,Random sequence generation,,1,1,1,1,0
+121,Allocation concealment,,1,1,1,1,0
+121,Blinding of participants and personnel,,1,1,1,1,1
+121,Blinding of outcome assessment,,1,1,1,1,1
+123,Random sequence generation,,0,0,0,0,0
+123,Allocation concealment,,0,0,0,0,0
+123,Blinding of participants and personnel,,1,1,1,1,1
+123,Blinding of outcome assessment,,1,1,1,0,0
+129,Random sequence generation,,1,1,1,1,1
+129,Allocation concealment,,0,0,0,1,1
+129,Blinding of participants and personnel,,0,0,0,1,1
+129,Blinding of outcome assessment,,0,0,0,0,0
+122,Random sequence generation,1,1,1,1,1,1
+122,Allocation concealment,1,1,1,1,1,1
+122,Blinding of participants and personnel,1,1,1,1,1,1
+122,Blinding of outcome assessment,1,1,1,1,0,1
+134,Random sequence generation,,0,0,0,0,0
+134,Allocation concealment,,0,0,0,1,0
+134,Blinding of participants and personnel,,0,0,0,1,1
+134,Blinding of outcome assessment,,0,0,0,0,1
+133,Random sequence generation,,1,0,0,1,1
+133,Allocation concealment,,0,0,0,1,1
+133,Blinding of participants and personnel,,0,0,0,1,1
+133,Blinding of outcome assessment,,0,0,0,0,0
+143,Random sequence generation,,0,0,0,0,0
+143,Allocation concealment,,1,1,1,0,0
+143,Blinding of participants and personnel,,0,0,0,0,0
+143,Blinding of outcome assessment,,0,0,0,0,0
+149,Random sequence generation,,0,0,0,1,0
+149,Allocation concealment,,1,1,1,1,1
+149,Blinding of participants and personnel,,0,0,0,0,0
+149,Blinding of outcome assessment,,0,0,0,0,0
+150,Random sequence generation,,0,0,0,0,0
+150,Allocation concealment,,0,0,0,0,0
+150,Blinding of participants and personnel,,0,0,0,0,0
+150,Blinding of outcome assessment,,0,0,0,1,0
+151,Random sequence generation,,0,0,0,0,0
+151,Allocation concealment,,0,0,0,0,0
+151,Blinding of participants and personnel,,1,1,1,1,1
+151,Blinding of outcome assessment,,0,0,0,1,1
+152,Random sequence generation,,1,1,1,0,0
+152,Allocation concealment,,1,1,1,0,0
+152,Blinding of participants and personnel,,0,0,0,0,0
+152,Blinding of outcome assessment,,0,0,0,0,0
+158,Random sequence generation,,0,0,0,0,0
+158,Allocation concealment,,0,0,0,0,0
+158,Blinding of participants and personnel,,0,0,0,0,0
+158,Blinding of outcome assessment,,0,0,0,0,0
+157,Random sequence generation,,0,0,0,0,0
+157,Allocation concealment,,0,0,0,0,0
+157,Blinding of participants and personnel,,0,0,0,1,0
+157,Blinding of outcome assessment,,0,0,0,0,0
+153,Random sequence generation,0,0,0,0,0,0
+153,Allocation concealment,0,0,0,0,0,0
+153,Blinding of participants and personnel,1,1,1,1,1,1
+153,Blinding of outcome assessment,0,0,0,0,0,0
+161,Random sequence generation,,0,0,0,0,0
+161,Allocation concealment,,0,0,0,1,0
+161,Blinding of participants and personnel,,0,0,0,1,1
+161,Blinding of outcome assessment,,1,1,1,0,0
+160,Random sequence generation,,0,0,0,0,0
+160,Allocation concealment,,0,0,0,1,0
+160,Blinding of participants and personnel,,0,0,0,1,0
+160,Blinding of outcome assessment,,1,1,1,0,0
+165,Random sequence generation,,0,0,0,0,0
+165,Allocation concealment,,0,0,0,1,0
+165,Blinding of participants and personnel,,1,1,1,1,1
+165,Blinding of outcome assessment,,0,0,0,1,1
+174,Random sequence generation,,1,1,1,0,1
+174,Allocation concealment,,0,0,0,0,0
+174,Blinding of participants and personnel,,1,1,1,1,1
+174,Blinding of outcome assessment,,0,0,0,0,0
+366,Random sequence generation,,0,0,0,0,0
+366,Allocation concealment,,0,0,0,0,0
+366,Blinding of participants and personnel,,1,1,1,1,0
+366,Blinding of outcome assessment,,1,1,1,0,1
+175,Random sequence generation,,1,1,1,1,1
+175,Allocation concealment,,1,1,1,1,1
+175,Blinding of participants and personnel,,1,1,1,1,1
+175,Blinding of outcome assessment,,1,1,1,0,1
+380,Random sequence generation,,1,1,1,1,1
+380,Allocation concealment,,0,0,0,0,0
+380,Blinding of participants and personnel,,1,1,1,1,1
+380,Blinding of outcome assessment,,1,1,1,0,1
+374,Random sequence generation,,1,1,1,1,1
+374,Allocation concealment,,1,1,1,1,1
+374,Blinding of participants and personnel,,1,1,1,1,1
+374,Blinding of outcome assessment,,1,1,1,0,1
+399,Random sequence generation,,0,0,0,1,1
+399,Allocation concealment,,0,0,0,1,1
+399,Blinding of participants and personnel,,0,0,0,1,1
+399,Blinding of outcome assessment,,0,0,0,0,0
+401,Random sequence generation,,0,0,0,0,0
+401,Allocation concealment,,0,0,0,0,1
+401,Blinding of participants and personnel,,0,0,0,1,1
+401,Blinding of outcome assessment,,0,0,0,0,1
+375,Random sequence generation,1,1,1,1,0,1
+375,Allocation concealment,1,1,1,1,0,0
+375,Blinding of participants and personnel,1,1,1,1,1,0
+375,Blinding of outcome assessment,1,1,1,1,0,0
+417,Random sequence generation,,0,0,0,1,1
+417,Allocation concealment,,0,0,0,0,0
+417,Blinding of participants and personnel,,0,0,0,0,0
+417,Blinding of outcome assessment,,0,0,0,0,0
+403,Random sequence generation,,0,0,0,1,0
+403,Allocation concealment,,0,0,0,1,0
+403,Blinding of participants and personnel,,1,1,1,1,1
+403,Blinding of outcome assessment,,0,0,0,0,0
+418,Random sequence generation,,0,0,0,0,0
+418,Allocation concealment,,0,0,0,0,0
+418,Blinding of participants and personnel,,1,1,1,1,1
+418,Blinding of outcome assessment,,0,0,0,0,0
+420,Random sequence generation,,0,0,0,0,0
+420,Allocation concealment,,0,0,0,0,0
+420,Blinding of participants and personnel,,0,0,0,1,0
+420,Blinding of outcome assessment,,0,0,0,0,0
+419,Random sequence generation,,1,1,1,0,1
+419,Allocation concealment,,0,0,0,0,1
+419,Blinding of participants and personnel,,1,1,1,1,1
+419,Blinding of outcome assessment,,0,0,0,0,0
+421,Random sequence generation,,1,1,1,1,0
+421,Allocation concealment,,0,0,0,0,0
+421,Blinding of participants and personnel,,0,1,1,1,1
+421,Blinding of outcome assessment,,0,0,0,0,0
+434,Random sequence generation,,1,1,1,1,1
+434,Allocation concealment,,1,1,1,0,1
+434,Blinding of participants and personnel,,1,1,1,1,1
+434,Blinding of outcome assessment,,1,1,1,0,0
+436,Random sequence generation,,1,1,1,1,1
+436,Allocation concealment,,1,1,1,0,1
+436,Blinding of participants and personnel,,1,1,1,1,1
+436,Blinding of outcome assessment,,0,0,0,0,1
+433,Random sequence generation,1,1,1,1,1,1
+433,Allocation concealment,1,1,1,1,1,1
+433,Blinding of participants and personnel,1,1,1,1,1,1
+433,Blinding of outcome assessment,1,1,1,1,1,1
+437,Random sequence generation,,1,1,1,1,1
+437,Allocation concealment,,1,1,1,1,1
+437,Blinding of participants and personnel,,1,1,1,1,1
+437,Blinding of outcome assessment,,1,1,1,0,1
+440,Random sequence generation,,0,0,0,0,0
+440,Allocation concealment,,0,0,0,0,0
+440,Blinding of participants and personnel,,1,1,1,1,1
+440,Blinding of outcome assessment,,0,0,0,0,0
+473,Random sequence generation,,0,0,0,1,1
+473,Allocation concealment,,1,1,1,1,1
+473,Blinding of participants and personnel,,1,1,1,0,0
+473,Blinding of outcome assessment,,0,0,0,0,0
+476,Random sequence generation,,0,0,0,1,0
+476,Allocation concealment,,1,1,1,1,0
+476,Blinding of participants and personnel,,1,1,1,1,1
+476,Blinding of outcome assessment,,0,1,1,0,1
+481,Random sequence generation,,1,0,0,0,0
+481,Allocation concealment,,1,1,1,0,0
+481,Blinding of participants and personnel,,1,1,1,1,1
+481,Blinding of outcome assessment,,1,1,1,0,0
+477,Random sequence generation,,1,1,1,1,1
+477,Allocation concealment,,1,1,1,1,1
+477,Blinding of participants and personnel,,1,1,1,1,1
+477,Blinding of outcome assessment,,1,1,1,0,1
+469,Random sequence generation,,1,1,1,0,1
+469,Allocation concealment,,1,1,1,0,1
+469,Blinding of participants and personnel,,0,0,0,0,0
+469,Blinding of outcome assessment,,1,1,1,0,0
+482,Random sequence generation,1,1,0,0,0,1
+482,Allocation concealment,1,1,1,1,0,1
+482,Blinding of participants and personnel,0,0,0,0,0,0
+482,Blinding of outcome assessment,0,0,0,0,0,0
+483,Random sequence generation,,1,1,1,1,1
+483,Allocation concealment,,1,1,1,1,1
+483,Blinding of participants and personnel,,1,1,1,1,1
+483,Blinding of outcome assessment,,1,1,1,1,1
+484,Random sequence generation,,0,0,0,0,0
+484,Allocation concealment,,1,1,1,0,1
+484,Blinding of participants and personnel,,0,0,0,0,0
+484,Blinding of outcome assessment,,0,0,0,0,0
+491,Random sequence generation,,1,1,1,0,1
+491,Allocation concealment,,1,1,1,0,0
+491,Blinding of participants and personnel,,1,1,1,1,0
+491,Blinding of outcome assessment,,1,1,1,0,0
+519,Random sequence generation,,1,0,0,0,0
+519,Allocation concealment,,1,1,1,0,0
+519,Blinding of participants and personnel,,0,0,0,0,0
+519,Blinding of outcome assessment,,0,0,0,0,0
+496,Random sequence generation,,1,1,1,0,1
+496,Allocation concealment,,0,0,0,0,0
+496,Blinding of participants and personnel,,1,1,1,1,0
+496,Blinding of outcome assessment,,1,1,1,0,0
+512,Random sequence generation,,1,1,1,0,1
+512,Allocation concealment,,1,1,1,0,0
+512,Blinding of participants and personnel,,0,0,0,0,0
+512,Blinding of outcome assessment,,1,1,1,0,0
+525,Random sequence generation,,0,0,0,0,0
+525,Allocation concealment,,0,0,0,0,0
+525,Blinding of participants and personnel,,0,0,0,0,0
+525,Blinding of outcome assessment,,0,0,0,0,0
+531,Random sequence generation,,1,1,1,1,1
+531,Allocation concealment,,1,1,1,1,1
+531,Blinding of participants and personnel,,0,0,0,0,0
+531,Blinding of outcome assessment,,0,0,0,0,0
+561,Random sequence generation,,1,1,1,0,0
+561,Allocation concealment,,1,1,1,1,1
+561,Blinding of participants and personnel,,1,1,1,1,1
+561,Blinding of outcome assessment,,0,0,0,0,0
+570,Random sequence generation,,0,0,0,0,0
+570,Allocation concealment,,0,0,0,0,0
+570,Blinding of participants and personnel,,0,0,0,0,0
+570,Blinding of outcome assessment,,0,0,0,0,0
+571,Random sequence generation,,1,1,1,0,0
+571,Allocation concealment,,1,0,0,1,0
+571,Blinding of participants and personnel,,1,1,1,1,1
+571,Blinding of outcome assessment,,0,0,0,0,0
+577,Random sequence generation,,1,1,1,1,1
+577,Allocation concealment,,1,1,1,1,1
+577,Blinding of participants and personnel,,1,1,1,1,0
+577,Blinding of outcome assessment,,1,1,1,0,1
+576,Random sequence generation,,0,0,0,1,0
+576,Allocation concealment,,1,1,1,1,1
+576,Blinding of participants and personnel,,1,1,1,1,1
+576,Blinding of outcome assessment,,1,1,1,0,0
+580,Random sequence generation,,0,0,0,0,0
+580,Allocation concealment,,0,0,0,0,0
+580,Blinding of participants and personnel,,0,0,0,0,0
+580,Blinding of outcome assessment,,0,0,0,0,0
+587,Random sequence generation,,0,0,0,0,1
+587,Allocation concealment,,1,1,1,1,1
+587,Blinding of participants and personnel,,1,1,1,1,1
+587,Blinding of outcome assessment,,1,1,1,0,0
+567,Random sequence generation,0,0,0,0,0,0
+567,Allocation concealment,1,1,1,1,1,1
+567,Blinding of participants and personnel,1,1,1,1,1,1
+567,Blinding of outcome assessment,0,0,0,0,0,0
+588,Random sequence generation,,0,0,0,1,1
+588,Allocation concealment,,1,1,1,1,1
+588,Blinding of participants and personnel,,1,1,1,1,1
+588,Blinding of outcome assessment,,0,0,0,0,0
+615,Random sequence generation,,0,0,0,0,0
+615,Allocation concealment,,0,0,0,1,0
+615,Blinding of participants and personnel,,0,0,0,1,1
+615,Blinding of outcome assessment,,0,0,0,0,0
+617,Random sequence generation,,0,0,0,0,0
+617,Allocation concealment,,0,0,0,1,0
+617,Blinding of participants and personnel,,0,0,0,1,0
+617,Blinding of outcome assessment,,0,0,0,0,0
+618,Random sequence generation,,0,0,0,1,0
+618,Allocation concealment,,0,0,0,1,0
+618,Blinding of participants and personnel,,0,0,0,1,1
+618,Blinding of outcome assessment,,0,0,0,0,0
+625,Random sequence generation,,1,1,1,0,1
+625,Allocation concealment,,0,0,0,1,1
+625,Blinding of participants and personnel,,1,1,1,1,1
+625,Blinding of outcome assessment,,0,0,0,0,0
+626,Random sequence generation,,0,0,0,0,0
+626,Allocation concealment,,0,0,0,0,0
+626,Blinding of participants and personnel,,0,0,0,0,0
+626,Blinding of outcome assessment,,0,0,0,0,0
+627,Random sequence generation,,0,0,0,0,0
+627,Allocation concealment,,0,0,0,0,0
+627,Blinding of participants and personnel,,0,0,0,0,0
+627,Blinding of outcome assessment,,0,0,0,0,0
+616,Random sequence generation,0,0,0,0,1,1
+616,Allocation concealment,0,0,0,0,1,0
+616,Blinding of participants and personnel,0,0,0,0,1,1
+616,Blinding of outcome assessment,0,0,0,0,0,0
+682,Random sequence generation,,0,0,0,0,0
+682,Allocation concealment,,0,0,0,1,0
+682,Blinding of participants and personnel,,0,0,0,1,0
+682,Blinding of outcome assessment,,0,0,0,0,0
+693,Random sequence generation,,1,1,1,0,1
+693,Allocation concealment,,0,0,0,1,0
+693,Blinding of participants and personnel,,0,0,0,1,0
+693,Blinding of outcome assessment,,0,0,0,1,0
+647,Random sequence generation,,1,1,1,1,1
+647,Allocation concealment,,1,1,1,1,1
+647,Blinding of participants and personnel,,1,1,1,0,0
+647,Blinding of outcome assessment,,1,1,1,1,0
+703,Random sequence generation,,1,1,1,0,1
+703,Allocation concealment,,0,0,0,0,0
+703,Blinding of participants and personnel,,0,0,0,0,0
+703,Blinding of outcome assessment,,0,0,0,0,0
+723,Random sequence generation,,1,1,1,0,1
+723,Allocation concealment,,1,1,1,1,1
+723,Blinding of participants and personnel,,1,1,1,1,1
+723,Blinding of outcome assessment,,0,0,0,0,0
+718,Random sequence generation,,1,1,1,0,1
+718,Allocation concealment,,1,1,1,1,1
+718,Blinding of participants and personnel,,1,1,1,1,1
+718,Blinding of outcome assessment,,1,1,1,0,0
+726,Random sequence generation,,1,1,1,1,1
+726,Allocation concealment,,1,1,1,1,1
+726,Blinding of participants and personnel,,1,1,1,1,1
+726,Blinding of outcome assessment,,1,1,1,1,1
+711,Random sequence generation,0,0,0,0,1,1
+711,Allocation concealment,0,0,1,1,1,1
+711,Blinding of participants and personnel,1,1,1,1,1,1
+711,Blinding of outcome assessment,0,0,0,0,0,0
+767,Random sequence generation,,0,0,0,0,0
+767,Allocation concealment,,0,0,0,1,0
+767,Blinding of participants and personnel,,0,0,0,1,1
+767,Blinding of outcome assessment,,0,0,0,1,1
+770,Random sequence generation,,0,0,0,0,0
+770,Allocation concealment,,1,1,1,1,1
+770,Blinding of participants and personnel,,0,0,0,1,1
+770,Blinding of outcome assessment,,0,0,0,0,0
+777,Random sequence generation,,0,0,0,1,1
+777,Allocation concealment,,0,1,1,1,1
+777,Blinding of participants and personnel,,1,1,1,1,1
+777,Blinding of outcome assessment,,1,1,1,0,1
+773,Random sequence generation,,0,0,0,1,1
+773,Allocation concealment,,1,1,1,1,1
+773,Blinding of participants and personnel,,1,1,1,1,1
+773,Blinding of outcome assessment,,0,0,0,0,0
+776,Random sequence generation,,1,1,1,1,1
+776,Allocation concealment,,1,1,1,1,1
+776,Blinding of participants and personnel,,1,1,1,1,1
+776,Blinding of outcome assessment,,1,1,1,1,1
+779,Random sequence generation,,1,1,1,1,1
+779,Allocation concealment,,1,1,1,0,1
+779,Blinding of participants and personnel,,0,0,0,0,0
+779,Blinding of outcome assessment,,0,0,0,0,1
+794,Random sequence generation,1,1,0,0,0,0
+794,Allocation concealment,1,1,0,0,0,0
+794,Blinding of participants and personnel,0,0,0,0,0,1
+794,Blinding of outcome assessment,0,0,0,0,0,0
