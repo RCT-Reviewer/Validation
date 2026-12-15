@@ -27,7 +27,8 @@ Three documented compatibility shims are applied:
 
 Consequence for comparisons built on this shim: original and refactored code
 receive identical inputs and identical weight files (DATA_ROOT redirect).
-Tier A runs RCTRobot in SVM-only mode on both sides so the shared screening
+Tier A runs RCTRobot with the SVM component alone on both sides as an
+ablation/fidelity comparison (not the deployed pipeline) so the shared screening
 path can be compared directly. Tier B executes the original CNN live through
 cnn_runner.py alongside the original SVM and ptyp features, and compares the
 live full ensemble with the stored 2016 outputs as a drift reference. BiasRobot is
@@ -67,7 +68,7 @@ _state = {"installed": False, "robotreviewer": None, "bias_robot": None,
 class _StubModule(types.ModuleType):
     """Module whose missing attributes resolve to inert placeholder classes.
     The original code imports many keras names at module/init level; none are
-    executed on the code paths under test (SVM-only, bias)."""
+    executed on the code paths under test (SVM-alone ablation, bias)."""
 
     def __getattr__(self, name):
         if name.startswith("__"):
@@ -208,7 +209,7 @@ def get_original_rct_robot():
     """Instantiate the ORIGINAL RCTRobot.
 
     __init__ unconditionally unpickles the SVM+CNN calibration LogisticRegression
-    models (unused on the SVM-only path). Those pickles were written for
+    models (unused on the SVM-alone ablation path). Those pickles were written for
     scikit-learn >=0.20/Python 3.6 and may fail to load under scikit-learn 1.9;
     during __init__ only, pickle.load failures are substituted with a dummy so
     construction completes. The SVM path itself (MiniClassifier +
@@ -221,7 +222,7 @@ def get_original_rct_robot():
 
     class _DummyCalibration:
         def predict_proba(self, X):
-            raise RuntimeError("calibration unused on SVM-only path")
+            raise RuntimeError("calibration unused on SVM-alone ablation path")
 
     real_load = _pickle.load
 
@@ -230,7 +231,7 @@ def get_original_rct_robot():
             return real_load(*args, **kwargs)
         except Exception as e:  # old sklearn estimator pickles
             log.warning("pickle.load failed during original RCTRobot init (%s); "
-                        "substituting dummy (unused on SVM-only path)", e)
+                        "substituting dummy (unused on SVM-alone ablation path)", e)
             return _DummyCalibration()
 
     _pickle.load = guarded_load
@@ -242,8 +243,9 @@ def get_original_rct_robot():
 
 
 def original_rct_predict(title: str, abstract: str):
-    """Original RCTRobot SVM-only prediction, the configuration that matches
-    the refactored tool (ensemble_type='svm', no ptyp, 'balanced' threshold)."""
+    """Original RCTRobot prediction with the SVM component alone (ablation/fidelity
+    comparison only, not the deployed pipeline), the configuration that matches
+    the refactored SVM component check (ensemble_type='svm', no ptyp, 'balanced' threshold)."""
     robot = get_original_rct_robot()
     row = robot.predict({"title": title, "abstract": abstract},
                         ensemble_type="svm", threshold_type="balanced",

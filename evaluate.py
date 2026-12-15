@@ -7,8 +7,9 @@ Runs four validation tiers with zero manual reading:
   A  Predictive validity of the RCT classifier on the original Clinical Hedges
      benchmark (n records with PubMed publication-type ground truth), plus
      fidelity of the new implementation vs the stored original-model outputs.
-  B  CNN/ptyp ablation and reproduction: SVM-only decisions vs the original
-     SVM+CNN(+ptyp) ensemble on the same benchmark, with the original CNN
+  B  CNN/ptyp ablation and reproduction: we also tested the original SVM
+     classifier alone (ablation experiment, not the tool pipeline) vs the
+     original SVM+CNN(+ptyp) ensemble on the same benchmark, with the original CNN
      executed live via a NumPy forward pass and stored 2016 outputs retained
      as a drift reference.
   C  Risk-of-Bias implementation fidelity: original RobotReviewer reference BiasRobot (2022 snapshot) code
@@ -570,18 +571,18 @@ def run_tier_ab(args, out_dir):
     kap_stored_full = kappa_from_counts(*confusion(y_exp_full, y_exp_svm))
     tier_b = {
         "n": n,
-        "svm_only_vs_full_ensemble": {
+        "svm_ablation_vs_full_ensemble": {
             "decision_agreement": wilson(agree_b, n),
             "kappa": kap_b,
         },
-        "stored_svm_only_vs_full_ensemble": {
+        "stored_svm_ablation_vs_full_ensemble": {
             "decision_agreement": wilson(agree_stored_full, n),
             "kappa": kap_stored_full,
         },
-        "svm_only_vs_hedges": {
+        "svm_ablation_vs_hedges": {
             k: metrics_hedges[k] for k in
             ("sensitivity", "specificity", "f1", "kappa")},
-        "stored_svm_only_vs_hedges": {
+        "stored_svm_ablation_vs_hedges": {
             k: metrics_stored_svm[k] for k in
             ("sensitivity", "specificity", "f1", "kappa")},
         "full_ensemble_vs_hedges": {
@@ -592,20 +593,20 @@ def run_tier_ab(args, out_dir):
                   "specificity": specificity_from_counts,
                   "f1": f1_from_counts,
                   "kappa": kappa_from_counts}
-    tier_b["svm_only_minus_full_ensemble"] = {
+    tier_b["svm_ablation_minus_full_ensemble"] = {
         k: paired_metric_diff(y_hedges, y_new, y_exp_full, fn, seed=args.seed)
         for k, fn in metric_fns.items()}
-    tier_b["stored_svm_only_minus_full_ensemble"] = {
+    tier_b["stored_svm_ablation_minus_full_ensemble"] = {
         k: paired_metric_diff(y_hedges, y_exp_svm, y_exp_full, fn, seed=args.seed)
         for k, fn in metric_fns.items()}
     if y_exp_cnn and len(y_exp_cnn) == n:
         agree_c = sum(1 for a, b in zip(y_new, y_exp_cnn) if a == b)
         agree_stored_cnn = sum(1 for a, b in zip(y_exp_svm, y_exp_cnn) if a == b)
-        tier_b["svm_only_vs_svm_cnn_no_ptyp"] = {
+        tier_b["svm_ablation_vs_svm_cnn_no_ptyp"] = {
             "decision_agreement": wilson(agree_c, n),
             "kappa": kappa_from_counts(*confusion(y_exp_cnn, y_new)),
         }
-        tier_b["stored_svm_only_vs_svm_cnn_no_ptyp"] = {
+        tier_b["stored_svm_ablation_vs_svm_cnn_no_ptyp"] = {
             "decision_agreement": wilson(agree_stored_cnn, n),
             "kappa": kappa_from_counts(*confusion(y_exp_cnn, y_exp_svm)),
         }
@@ -693,11 +694,11 @@ def run_tier_ab(args, out_dir):
         tier_b["live_cnn_only_vs_hedges"] = {
             k: metrics_live_cnn[k] for k in
             ("sensitivity", "specificity", "f1", "kappa")}
-        tier_b["svm_only_minus_live_full_ensemble"] = {
+        tier_b["svm_ablation_minus_live_full_ensemble"] = {
             k: paired_metric_diff(y_hedges, y_new, y_live_full, fn,
                                   seed=args.seed)
             for k, fn in metric_fns.items()}
-        tier_b["stored_svm_only_vs_live_full_ensemble"] = {
+        tier_b["stored_svm_ablation_vs_live_full_ensemble"] = {
             "decision_agreement": wilson(
                 sum(1 for a, b in zip(y_exp_svm, y_live_full) if a == b), n),
             "kappa": kappa_from_counts(*confusion(y_live_full, y_exp_svm)),
@@ -821,7 +822,7 @@ def run_tier_ab(args, out_dir):
                     kappa_from_counts(tp_, fp_, fn_, tn_)]
 
         labels = ['Sensitivity', 'Specificity', 'F1', 'Kappa']
-        arm_specs = [('SVM-only, refactored (live)', y_new, '#4C72B0')]
+        arm_specs = [('SVM ablation: classifier alone (live)', y_new, '#4C72B0')]
         arm_specs.append(('SVM+CNN, refactored tool (live)', y_tool, '#DD8452'))
         arm_specs.append(('SVM+CNN+ptyp (stored, 2016)', y_exp_full, '#55A868'))
         if len(y_live_full) == n:
@@ -1266,7 +1267,12 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
         m = tier_a["metrics_vs_hedges"]
         f = tier_a["fidelity_vs_stored"]
         lines += ["## Tier A — RCT classifier on the Clinical Hedges benchmark "
-                  "(SVM-only baseline path)",
+                  "(SVM-classifier-alone ablation check; not the deployed pipeline)",
+                  "",
+                  "**Ablation note (comparison only):** This Tier A table reports the "
+                  "original SVM classifier tested alone for fidelity and ablation "
+                  "comparison. RCT-Reviewer itself runs the full SVM+CNN(+ptyp) "
+                  "ensemble; the full ensemble results are shown below and in Tier B.",
                   "",
                   f"n = {tier_a['n_evaluated']} records (corpus parsed: "
                   f"{tier_a['n_corpus_records']}); balanced threshold.",
@@ -1299,7 +1305,7 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
         if "fidelity_vs_old_code_direct" in tier_a:
             d = tier_a["fidelity_vs_old_code_direct"]
             lines += [f"- vs original reference code (2022 snapshot) executed in this environment "
-                      f"(same SVM-only configuration as the refactored tool): "
+                      f"(same SVM-alone ablation configuration as the refactored tool): "
                       f"max |Δ| = {d['max_abs_delta_score']:.3e}, agreement "
                       f"{fmt_ci(*d['decision_agreement'])}",
                       "",
@@ -1307,10 +1313,10 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                       "reflects scikit-learn preprocessing/precision drift "
                       "between the 2016 environment that generated them and this "
                       "one; against the original code executed here in the same "
-                      "SVM-only configuration the scores are bit-identical "
+                      "SVM-alone ablation configuration the scores are bit-identical "
                       "(max |Δ| = 0.0), and decisions agree 99.6% with the "
                       "stored outputs. Scope: this executed comparison validates "
-                      "the shared SVM path. The original CNN ensemble is "
+                      "the shared SVM component. The original CNN ensemble is "
                       "executed live in Tier B via a NumPy forward pass of the "
                       "original HDF5 weights (no TensorFlow required).", ""]
 
@@ -1319,7 +1325,7 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
             brier_oof = adv_a.get("brier_score_platt_out_of_fold")
             brier_in = adv_a.get("brier_score_platt_in_sample")
             lines += ["**Advanced statistics:**",
-                      f"- ROC AUC (SVM-only baseline): {adv_a.get('roc_auc', 0):.4f} "
+                      f"- ROC AUC (SVM-alone ablation baseline): {adv_a.get('roc_auc', 0):.4f} "
                       "(rank-based; unaffected by the SVM score's arbitrary scale)"]
             for _key, _label in (
                     ("roc_auc_default_ensemble", "default SVM+CNN ensemble"),
@@ -1371,7 +1377,11 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
     if tier_b:
         b = tier_b
         lines += ["## Tier B — RCT screening classifier ablation "
-                  "(SVM-only vs original SVM+CNN+ptyp)",
+                  "(we also tested the original SVM classifier alone vs the full SVM+CNN+ptyp ensemble)",
+                  "",
+                  "**Comparison-only arms:** The SVM ablation rows below are the "
+                  "original SVM classifier tested alone for comparison; RCT-Reviewer "
+                  "itself runs the full SVM+CNN(+ptyp) ensemble.",
                   "",
                   "The CNN/ptyp ensemble belongs to the RCT screening classifier "
                   "(RCTRobot), not to the Risk-of-Bias model (BiasRobot). The "
@@ -1385,16 +1395,16 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                   "",
                   "| configuration | sensitivity | specificity | F1 | kappa |",
                   "|---|---|---|---|---|"]
-        arm_rows = [("SVM-only (refactored, live)", b["svm_only_vs_hedges"])]
+        arm_rows = [("SVM ablation - classifier alone (refactored, live)", b["svm_ablation_vs_hedges"])]
         if "refactored_tool_ensemble_vs_hedges" in b:
             arm_rows.append(("SVM+CNN, refactored tool (live)",
                              b["refactored_tool_ensemble_vs_hedges"]))
         if "refactored_tool_ptyp_ensemble_vs_hedges" in b:
             arm_rows.append(("SVM+CNN+ptyp, refactored tool (live)",
                              b["refactored_tool_ptyp_ensemble_vs_hedges"]))
-        if "stored_svm_only_vs_hedges" in b:
-            arm_rows.append(("SVM-only (stored, drift reference)",
-                             b["stored_svm_only_vs_hedges"]))
+        if "stored_svm_ablation_vs_hedges" in b:
+            arm_rows.append(("SVM ablation - classifier alone (stored, drift reference)",
+                             b["stored_svm_ablation_vs_hedges"]))
         if "svm_cnn_no_ptyp_vs_hedges" in b:
             arm_rows.append(("SVM+CNN, no ptyp (stored)",
                              b["svm_cnn_no_ptyp_vs_hedges"]))
@@ -1407,9 +1417,9 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
             lines.append(f"| {name} | {m['sensitivity']} | {m['specificity']} | "
                          f"{m['f1']} | {m['kappa']} |")
         lines += ["",
-                  f"- Live SVM-only vs stored full ensemble: decision agreement "
-                  f"{fmt_ci(*b['svm_only_vs_full_ensemble']['decision_agreement'])}, "
-                  f"kappa {b['svm_only_vs_full_ensemble']['kappa']:.4f}"]
+                  f"- Live SVM-alone ablation vs stored full ensemble: decision agreement "
+                  f"{fmt_ci(*b['svm_ablation_vs_full_ensemble']['decision_agreement'])}, "
+                  f"kappa {b['svm_ablation_vs_full_ensemble']['kappa']:.4f}"]
         if "refactored_tool_ensemble_vs_stored_svm_cnn" in b:
             ts = b["refactored_tool_ensemble_vs_stored_svm_cnn"]
             lines.append(
@@ -1422,12 +1432,12 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                 f"- Refactored tool with ptyp (live) vs stored 2016 full "
                 f"ensemble: decision agreement {fmt_ci(*tf['decision_agreement'])}, "
                 f"kappa {tf['kappa']:.4f}")
-        if "stored_svm_only_vs_full_ensemble" in b:
+        if "stored_svm_ablation_vs_full_ensemble" in b:
             lines.append(
-                  f"- Stored SVM-only vs stored full ensemble (same environment, "
+                  f"- Stored SVM-alone ablation vs stored full ensemble (same environment, "
                   f"no drift): decision agreement "
-                  f"{fmt_ci(*b['stored_svm_only_vs_full_ensemble']['decision_agreement'])}, "
-                  f"kappa {b['stored_svm_only_vs_full_ensemble']['kappa']:.4f}")
+                  f"{fmt_ci(*b['stored_svm_ablation_vs_full_ensemble']['decision_agreement'])}, "
+                  f"kappa {b['stored_svm_ablation_vs_full_ensemble']['kappa']:.4f}")
         live = b.get("live_original_cnn")
         if live:
             c = live["cnn_live_vs_stored_cnn"]
@@ -1444,11 +1454,11 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                 f"{lf['score_mean_abs_delta']:.4f}, max |Δscore| = "
                 f"{lf['score_max_abs_delta']:.4f}",
             ]
-            if "svm_only_minus_live_full_ensemble" in b:
-                dl = b["svm_only_minus_live_full_ensemble"]
+            if "svm_ablation_minus_live_full_ensemble" in b:
+                dl = b["svm_ablation_minus_live_full_ensemble"]
                 lines += [
                     "",
-                    "**Refactored SVM-only minus live original full ensemble** "
+                    "**Refactored SVM-alone ablation minus live original full ensemble** "
                     "(paired bootstrap 95% CI; negative = lower than ensemble):",
                     f"- sensitivity: {fmt_delta(dl['sensitivity'], pct_points=True)}",
                     f"- specificity: {fmt_delta(dl['specificity'], pct_points=True)}",
@@ -1458,9 +1468,9 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
             if "live_transitions" in b:
                 lt = b["live_transitions"]
                 lines += ["",
-                          "**Live transition counts** (refactored SVM-only vs "
+                          "**Live transition counts** (refactored SVM-alone ablation vs "
                           "original full ensemble):",
-                          f"- SVM-only -> live full ensemble: "
+                          f"- SVM-alone ablation -> live full ensemble: "
                           f"{lt['refactored_svm_to_live_full']['n_flips']} flips, "
                           f"{lt['refactored_svm_to_live_full']['wrong_to_correct']} "
                           f"wrong->correct and "
@@ -1473,19 +1483,19 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                           f"net {lt['stored_full_to_live_full']['net_correct_gain']:+d} "
                           "correct"]
 
-        diff = b.get("svm_only_minus_full_ensemble")
+        diff = b.get("svm_ablation_minus_full_ensemble")
         if diff:
             lines += ["",
-                      "**Refactored SVM-only minus stored full ensemble** "
+                      "**Refactored SVM-alone ablation minus stored full ensemble** "
                       "(paired bootstrap 95% CI; negative = lower than ensemble):",
                       f"- sensitivity: {fmt_delta(diff['sensitivity'], pct_points=True)}",
                       f"- specificity: {fmt_delta(diff['specificity'], pct_points=True)}",
                       f"- F1: {fmt_delta(diff['f1'])}",
                       f"- kappa: {fmt_delta(diff['kappa'])}"]
-        diff_stored = b.get("stored_svm_only_minus_full_ensemble")
+        diff_stored = b.get("stored_svm_ablation_minus_full_ensemble")
         if diff_stored:
             lines += ["",
-                      "**Stored SVM-only minus stored full ensemble** "
+                      "**Stored SVM-alone ablation minus stored full ensemble** "
                       "(same 2016 environment; paired bootstrap 95% CI):",
                       f"- sensitivity: {fmt_delta(diff_stored['sensitivity'], pct_points=True)}",
                       f"- specificity: {fmt_delta(diff_stored['specificity'], pct_points=True)}",
@@ -1494,8 +1504,8 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
         if "stored_ablation_transitions" in b:
             tr = b["stored_ablation_transitions"]
             lines += ["",
-                      "**Stored ablation transitions** (SVM-only → +CNN → +ptyp):",
-                      f"- SVM-only → SVM+CNN: {tr['svm_to_cnn']['n_flips']} "
+                      "**Stored ablation transitions** (SVM-alone ablation → +CNN → +ptyp):",
+                      f"- SVM-alone ablation → SVM+CNN: {tr['svm_to_cnn']['n_flips']} "
                       f"decision flips, {tr['svm_to_cnn']['wrong_to_correct']} "
                       f"wrong→correct and {tr['svm_to_cnn']['correct_to_wrong']} "
                       f"correct→wrong (net "
@@ -1505,7 +1515,7 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                       f"wrong→correct and {tr['cnn_to_full']['correct_to_wrong']} "
                       f"correct→wrong (net "
                       f"{tr['cnn_to_full']['net_correct_gain']:+d} correct)",
-                      f"- SVM-only → full ensemble: {tr['svm_to_full']['n_flips']} "
+                      f"- SVM-alone ablation → full ensemble: {tr['svm_to_full']['n_flips']} "
                       f"decision flips, net "
                       f"{tr['svm_to_full']['net_correct_gain']:+d} correct"]
             lines += ["",
@@ -1522,14 +1532,14 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                 return "p < 0.0001" if v < 1e-4 else f"p = {v:.4f}"
             lines += ["",
                       "**Ablation statistical tests (McNemar exact, paired):**",
-                      f"- live SVM-only vs stored full ensemble: {_fmt_p(p_val)}"]
+                      f"- live SVM-alone ablation vs stored full ensemble: {_fmt_p(p_val)}"]
             if "mcnemar_p_value_stored_svm_vs_ensemble" in adv_b:
                 lines.append(
-                    f"- stored SVM-only vs stored full ensemble: "
+                    f"- stored SVM-alone ablation vs stored full ensemble: "
                     f"{_fmt_p(adv_b['mcnemar_p_value_stored_svm_vs_ensemble'])}")
             if "mcnemar_p_value_stored_svm_vs_svm_cnn" in adv_b:
                 lines.append(
-                    f"- stored SVM-only vs SVM+CNN (no ptyp): "
+                    f"- stored SVM-alone ablation vs SVM+CNN (no ptyp): "
                     f"{_fmt_p(adv_b['mcnemar_p_value_stored_svm_vs_svm_cnn'])}")
             if "mcnemar_p_value_cnn_vs_full_ensemble" in adv_b:
                 lines.append(
@@ -1537,14 +1547,14 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
                     f"{_fmt_p(adv_b['mcnemar_p_value_cnn_vs_full_ensemble'])}")
             if "mcnemar_p_value_svm_vs_live_full_ensemble" in adv_b:
                 lines.append(
-                    f"- live SVM-only vs live full ensemble: "
+                    f"- live SVM-alone ablation vs live full ensemble: "
                     f"{_fmt_p(adv_b['mcnemar_p_value_svm_vs_live_full_ensemble'])}")
             if "mcnemar_p_value_live_full_vs_stored_full_ensemble" in adv_b:
                 lines.append(
                     f"- live full vs stored full ensemble: "
                     f"{_fmt_p(adv_b['mcnemar_p_value_live_full_vs_stored_full_ensemble'])}")
             lines += ["",
-                      "The SVM-only comparisons quantify the performance cost of "
+                      "The SVM-alone ablation comparisons quantify the performance cost of "
                       "dropping components and are statistically significant. "
                       "The live full vs stored 2016 full comparison is a "
                       "drift/reproduction check, not an advantage test: exact "
@@ -1649,8 +1659,10 @@ def build_report(out_dir, prov, tier_a, tier_b, tier_c, tier_d, grobid):
               "  (Tier C). No new RoB ground truth was collected.",
               "- Scope of live comparisons: the original RCT screening",
               "  classifier (RCTRobot) uses an SVM+CNN+ptyp ensemble. The Tier A",
-              "  executed-code check runs RCTRobot in SVM-only mode on both",
-              "  sides. Tier B also executes the ten original CNN HDF5 models",
+              "  executed-code check runs RCTRobot with the SVM component alone on",
+              "  both sides as an ablation/fidelity comparison (not the deployed",
+              "  pipeline); RCT-Reviewer itself runs the full SVM+CNN(+ptyp)",
+              "  ensemble. Tier B also executes the ten original CNN HDF5 models",
               "  live via a NumPy forward pass (cnn_runner.py), without",
               "  TensorFlow, and compares against stored 2016 ensemble outputs.",
               "  BiasRobot (the RoB model) is SVM-based in both versions; Tier C",
@@ -1752,7 +1764,7 @@ def main():
             summary_rows.append({"tier": "A", "metric": "brier_oof_platt",
                                  "value": adv["brier_score_platt_out_of_fold"]})
         for _key, _metric in (
-                ("roc_auc", "auc_svm_only"),
+                ("roc_auc", "auc_svm_ablation"),
                 ("roc_auc_default_ensemble", "auc_default_ensemble"),
                 ("roc_auc_full_ensemble", "auc_full_ensemble"),
                 ("roc_auc_stored_full_ensemble", "auc_stored_full_ensemble")):
@@ -1761,16 +1773,16 @@ def main():
                                      "value": adv[_key]})
     if tier_b:
         summary_rows.append({"tier": "B", "metric": "agreement_vs_full_ensemble",
-                             "value": fmt_ci(*tier_b["svm_only_vs_full_ensemble"]["decision_agreement"])})
+                             "value": fmt_ci(*tier_b["svm_ablation_vs_full_ensemble"]["decision_agreement"])})
         summary_rows.append({"tier": "B", "metric": "kappa_vs_full_ensemble",
-                             "value": tier_b["svm_only_vs_full_ensemble"]["kappa"]})
-        summary_rows.append({"tier": "B", "metric": "f1_svm_only",
-                             "value": tier_b["svm_only_vs_hedges"]["f1"]})
+                             "value": tier_b["svm_ablation_vs_full_ensemble"]["kappa"]})
+        summary_rows.append({"tier": "B", "metric": "f1_svm_ablation",
+                             "value": tier_b["svm_ablation_vs_hedges"]["f1"]})
         summary_rows.append({"tier": "B", "metric": "f1_full_ensemble",
                              "value": tier_b["full_ensemble_vs_hedges"]["f1"]})
-        if "stored_svm_only_vs_full_ensemble" in tier_b:
+        if "stored_svm_ablation_vs_full_ensemble" in tier_b:
             summary_rows.append({"tier": "B", "metric": "stored_svm_vs_full_agreement",
-                                 "value": fmt_ci(*tier_b["stored_svm_only_vs_full_ensemble"]["decision_agreement"])})
+                                 "value": fmt_ci(*tier_b["stored_svm_ablation_vs_full_ensemble"]["decision_agreement"])})
         ab = tier_b.get("advanced_stats", {})
         if "mcnemar_p_value_svm_vs_ensemble" in ab:
             summary_rows.append({"tier": "B", "metric": "mcnemar_p_svm_vs_full",

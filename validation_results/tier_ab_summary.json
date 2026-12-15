@@ -95,7 +95,7 @@
   },
   "tier_b": {
     "n": 751,
-    "svm_only_vs_full_ensemble": {
+    "svm_ablation_vs_full_ensemble": {
       "decision_agreement": [
         0.9254327563249002,
         0.9044031603431225,
@@ -103,7 +103,7 @@
       ],
       "kappa": 0.8474286045971675
     },
-    "stored_svm_only_vs_full_ensemble": {
+    "stored_svm_ablation_vs_full_ensemble": {
       "decision_agreement": [
         0.9267643142476698,
         0.9058808435681005,
@@ -111,13 +111,13 @@
       ],
       "kappa": 0.8499816585734365
     },
-    "svm_only_vs_hedges": {
+    "svm_ablation_vs_hedges": {
       "sensitivity": "94.1 (91.4\u201396.0)",
       "specificity": "88.1 (84.2\u201391.2)",
       "f1": "0.925 (0.906\u20130.943)",
       "kappa": "0.826 (0.784\u20130.865)"
     },
-    "stored_svm_only_vs_hedges": {
+    "stored_svm_ablation_vs_hedges": {
       "sensitivity": "94.3 (91.7\u201396.1)",
       "specificity": "87.5 (83.5\u201390.7)",
       "f1": "0.925 (0.905\u20130.942)",
@@ -129,7 +129,7 @@
       "f1": "0.969 (0.957\u20130.980)",
       "kappa": "0.930 (0.902\u20130.954)"
     },
-    "svm_only_minus_full_ensemble": {
+    "svm_ablation_minus_full_ensemble": {
       "sensitivity": {
         "estimate": -0.03554502369668244,
         "ci_lo": -0.05700874675091207,
@@ -151,7 +151,7 @@
         "ci_hi": -0.06526846933292706
       }
     },
-    "stored_svm_only_minus_full_ensemble": {
+    "stored_svm_ablation_minus_full_ensemble": {
       "sensitivity": {
         "estimate": -0.033175355450236976,
         "ci_lo": -0.05445544554455439,
@@ -173,7 +173,7 @@
         "ci_hi": -0.06862845614462562
       }
     },
-    "svm_only_vs_svm_cnn_no_ptyp": {
+    "svm_ablation_vs_svm_cnn_no_ptyp": {
       "decision_agreement": [
         0.9454061251664447,
         0.9267747138970657,
@@ -181,7 +181,7 @@
       ],
       "kappa": 0.8886381308884428
     },
-    "stored_svm_only_vs_svm_cnn_no_ptyp": {
+    "stored_svm_ablation_vs_svm_cnn_no_ptyp": {
       "decision_agreement": [
         0.9467376830892144,
         0.9282843119669583,
@@ -301,7 +301,7 @@
       "f1": "0.956 (0.941\u20130.969)",
       "kappa": "0.900 (0.868\u20130.930)"
     },
-    "svm_only_minus_live_full_ensemble": {
+    "svm_ablation_minus_live_full_ensemble": {
       "sensitivity": {
         "estimate": -0.04028436018957349,
         "ci_lo": -0.06117647058823528,
@@ -323,7 +323,7 @@
         "ci_hi": -0.07122028465254594
       }
     },
-    "stored_svm_only_vs_live_full_ensemble": {
+    "stored_svm_ablation_vs_live_full_ensemble": {
       "decision_agreement": [
         0.929427430093209,
         0.9088414845748674,

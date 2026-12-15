@@ -21,7 +21,7 @@ Total papers evaluated by SVM: 16689
 ((.venv) ) vihaan@Vihaans-MacBook-Pro RCT-Reviewer-Validation % python evaluate.py --tier all --corpus-dir corpus
 warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
 2026-09-02 03:19:17,153 INFO evaluate: === Tier A/B: RCT classifier benchmark ===
-2026-09-02 03:19:17,211 WARNING rct_reviewer.ml.rct_robot: TensorFlow not found. Using SVM-only mode.
+2026-09-02 03:19:17,211 WARNING rct_reviewer.ml.rct_robot: TensorFlow not found. Using reduced SVM fallback (normal pipeline is the full SVM+CNN ensemble).
 2026-09-02 03:19:17,211 INFO validation_shim: Keras stub modules installed (CNN ensemble never invoked)
 2026-09-02 03:19:17,211 INFO validation_shim: HashingVectorizer.__init__ patched: non_negative -> alternate_sign
 2026-09-02 03:19:17,212 INFO validation_shim: robotreviewer imported; DATA_ROOT -> /Users/vihaan/RCT-Reviewer-Validation/RCT-Reviewer/data
