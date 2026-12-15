@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22260983.svg)](https://doi.org/10.5281/zenodo.22260983)
 
-This suite validates RCT-Reviewer against the original RobotReviewer code (2022 master snapshot, `robotreviewer-master`). It has five tiers: predictive validity on the Clinical Hedges benchmark, RCT screening ensemble ablation/reproduction (with the original CNN executed live via a NumPy forward pass of its HDF5 weights), Risk-of-Bias implementation fidelity on identical text, parser throughput on a 1,000-PDF corpus, and external human-referenced Risk-of-Bias validation against Tian et al. (2024) including parser and PDF-source arms.
+This suite validates RCT-Reviewer v4.0 against the original RobotReviewer code (2022 master snapshot, `robotreviewer-master`). It has five tiers: predictive validity on the Clinical Hedges benchmark, RCT screening ensemble ablation/reproduction (with the original CNN executed live via a NumPy forward pass of its HDF5 weights), Risk-of-Bias implementation fidelity on identical text, parser throughput on a 1,000-PDF corpus, and external human-referenced Risk-of-Bias validation against Tian et al. (2024) including parser and PDF-source arms.
 
 Scope notes:
 
