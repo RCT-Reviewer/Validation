@@ -1,11 +1,15 @@
-# RCT-Reviewer Validation Harness
+# RCT-Reviewer Validation Harness v4.0
 
+[![Version](https://img.shields.io/badge/version-v4.0-8A2BE2)](https://github.com/RCT-Reviewer/Validation/releases/tag/v4.0)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22260983.svg)](https://doi.org/10.5281/zenodo.22260983)
+
+**Harness version v4.0** — aligned with **RCT-Reviewer v4.0**.
 
 This suite validates RCT-Reviewer v4.0 against the original RobotReviewer code (2022 master snapshot, `robotreviewer-master`). It has five tiers: predictive validity on the Clinical Hedges benchmark, RCT screening ensemble ablation/reproduction (with the original CNN executed live via a NumPy forward pass of its HDF5 weights), Risk-of-Bias implementation fidelity on identical text, parser throughput on a 1,000-PDF corpus, and external human-referenced Risk-of-Bias validation against Tian et al. (2024) including parser and PDF-source arms.
 
 Scope notes:
 
+- **Same original models, same inherited metrics:** RCT-Reviewer loads the original RobotReviewer model weights. Published Risk-of-Bias accuracy (~71.0%) and supporting-text precision/recall (~87% / ~90%) are therefore inherited unchanged **(same)**; Tier C verifies 6,018/6,018 identical RoB judgements. The full screening ensemble (SVM+CNN+ptyp) is validated separately in Tiers A/B.
 - The original `RCTRobot` screening classifier uses an SVM+CNN+ptyp ensemble. TensorFlow 1.x cannot be run directly, but the ten original CNN HDF5 models are executed live in Tier B using `cnn_runner.py` (a NumPy forward pass over the original weights), alongside the original SVM via the shim. Stored 2016 ensemble outputs are kept as a drift reference.
 - `BiasRobot` (the Risk-of-Bias model) is SVM-based in both the original and refactored code. Tier C and the Tier E control compare the complete original and refactored RoB models on identical text. They test implementation fidelity, not PDF extraction.
 - Tier D is a throughput and lexical check, not an extraction-accuracy benchmark. Tier E includes a separate parser check that runs both BiasRobot implementations on PyMuPDF text and on text from a second parser (GROBID if a local server is available, or `pdfminer.six`) for the same PMC PDFs.

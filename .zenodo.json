@@ -1,6 +1,6 @@
 {
   "title": "RCT-Reviewer Validation Harness",
-  "version": "3.0",
+  "version": "4.0",
   "description": "A reproducible validation harness for RCT-Reviewer v4.0 that evaluates predictive validity, live NumPy CNN/ptyp ensemble reproduction, Risk-of-Bias pipeline fidelity, PDF parser robustness, and external human-referenced validation with a source/parser control experiment. It includes the validation scripts, compatibility shim, corpus metadata, validation results, provenance information, and reproducibility configuration. The harness does not redistribute the upstream repositories or publisher-copyrighted article PDFs. The exact 1,000-paper validation corpus is available separately through a restricted Zenodo deposit or may be reconstructed from the supplied audited metadata using Europe PMC.",
   "creators": [
     {
